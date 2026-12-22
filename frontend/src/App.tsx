@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Button, Menu, Tooltip } from "antd";
 import {
@@ -49,6 +50,27 @@ const TITLES: Record<string, string> = {
   "/runs": "执行记录",
 };
 
+const SIDEBAR_WIDTH_KEY = "local-agent-sidebar-width";
+const SIDEBAR_MIN_WIDTH = 168;
+const SIDEBAR_MAX_WIDTH = 380;
+const SIDEBAR_DEFAULT_WIDTH = 216;
+
+function clampSidebarWidth(value: number): number {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(value)));
+}
+
+function loadSidebarWidth(): number {
+  if (typeof window === "undefined") return SIDEBAR_DEFAULT_WIDTH;
+  try {
+    const raw = Number(window.localStorage.getItem(SIDEBAR_WIDTH_KEY));
+    const maxForViewport = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, window.innerWidth - 260));
+    if (Number.isFinite(raw) && raw > 0) return Math.min(clampSidebarWidth(raw), maxForViewport);
+  } catch {
+    /* localStorage can be unavailable in restricted contexts. */
+  }
+  return SIDEBAR_DEFAULT_WIDTH;
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -62,10 +84,73 @@ export default function App() {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  const [sidebarWidth, setSidebarWidth] = useState(loadSidebarWidth);
+  const [resizing, setResizing] = useState(false);
+  const resizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+    } catch {
+      /* Ignore storage restrictions; width still persists for this session. */
+    }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    if (!resizing) return;
+    const previousCursor = document.body.style.cursor;
+    const previousSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const onMove = (event: PointerEvent) => {
+      const drag = resizeRef.current;
+      if (!drag) return;
+      setSidebarWidth(clampSidebarWidth(drag.startWidth + event.clientX - drag.startX));
+    };
+    const stop = () => {
+      resizeRef.current = null;
+      setResizing(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousSelect;
+    };
+  }, [resizing]);
+
+  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (collapsed) return;
+    event.preventDefault();
+    resizeRef.current = { startX: event.clientX, startWidth: sidebarWidth };
+    setResizing(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const handleResizeKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setSidebarWidth(value => clampSidebarWidth(value - 16));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setSidebarWidth(value => clampSidebarWidth(value + 16));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setSidebarWidth(SIDEBAR_MIN_WIDTH);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setSidebarWidth(SIDEBAR_MAX_WIDTH);
+    }
+  };
+
   const selected = location.pathname === "/" ? "/" : `/${location.pathname.split("/")[1]}`;
 
   return (
-    <div className={`layout${collapsed ? " sidebar-collapsed" : ""}`}>
+    <div className={`layout${collapsed ? " sidebar-collapsed" : ""}`}
+      style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}>
       <aside className="sidebar" aria-label="主导航">
         <div className="brand-row">
           {!collapsed && <span className="brand">local-agent</span>}
@@ -100,6 +185,22 @@ export default function App() {
             </span>
           )}
         </div>
+        {!collapsed && (
+          <div
+            className={`sidebar-resizer${resizing ? " resizing" : ""}`}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整侧边栏宽度"
+            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            aria-valuemax={SIDEBAR_MAX_WIDTH}
+            aria-valuenow={sidebarWidth}
+            title="拖动调整侧边栏宽度，双击恢复默认"
+            tabIndex={0}
+            onPointerDown={startResize}
+            onDoubleClick={() => setSidebarWidth(SIDEBAR_DEFAULT_WIDTH)}
+            onKeyDown={handleResizeKey}
+          />
+        )}
       </aside>
       <main className="content" aria-label={TITLES[selected] || "工作台"}>
         <Routes>

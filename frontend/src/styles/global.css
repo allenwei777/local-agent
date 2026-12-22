@@ -28,7 +28,11 @@ pre { margin: 0; }
 
 /* ---------- shell ---------- */
 .layout { display: flex; height: 100dvh; overflow: hidden; background: #fff; }
-.sidebar { width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 10px 0; background: var(--soft); border-right: 1px solid var(--line); }
+.sidebar { position: relative; width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 10px 0; background: var(--soft); border-right: 1px solid var(--line); }
+.sidebar-resizer { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; z-index: 20; cursor: col-resize; touch-action: none; outline: none; }
+.sidebar-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); background: transparent; transition: background .15s ease, width .15s ease; }
+.sidebar-resizer:hover::after, .sidebar-resizer:focus-visible::after, .sidebar-resizer.resizing::after { width: 3px; background: #7fa0e8; }
+.sidebar.resizing { pointer-events: none; }
 .brand-row { display: flex; align-items: center; gap: 6px; padding: 0 4px; margin-bottom: 2px; }
 .brand { font-size: 17px; font-weight: 700; color: #171717; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-sub { font-size: 11px; color: #98a2b3; margin: 0 6px 10px; }
