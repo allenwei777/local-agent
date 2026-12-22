@@ -28,8 +28,8 @@
 
 </div>
 
-> **Developer Alpha**: the current focus is local chat, Markdown/TXT knowledge bases, and traceable citations.
-> The AI terminal, browser reader, and material precheck are experimental; existing tests do not mean every
+> **Developer Alpha**: the current focus is local chat, document knowledge bases, and traceable citations.
+> The AI terminal, browser reader, material precheck, and rule studio are experimental; existing tests do not mean every
 > natural-language command is reliable or safe. See the [Alpha→Beta quality plan](docs/alpha-beta-quality.md)
 > for release gates.
 
@@ -53,16 +53,18 @@ The first release is a single-user, single-machine developer product, not a mult
 
 | Module | Capability | Status |
 | --- | --- | --- |
-| Chat | Local models, streaming answers, stop generation, SQLite restore | Available |
-| Knowledge base | Markdown/TXT import (32 MB per file by default, multiple files merged into one book), structure-aware chunking, resumable indexing, paginated preview, citation jump-back | Available |
+| Chat | Local models, streaming answers (including thinking), stop generation, SQLite restore; vision models accept image Q&A (PNG/JPEG/WebP, ≤8 MB each, up to 6 per message) | Available |
+| Knowledge base | Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF import (32 MB per file by default, multiple files merged into one book; PDF/Office extract text only, no OCR), structure-aware chunking, resumable indexing, paginated preview, citation jump-back | Available |
 | Citation Q&A | LanceDB vectors + SQLite FTS5 Chinese bigram recall, RRF fusion; citations persist with history | Available |
+| Auto routing | Default `auto` mode picks chat / knowledge Q&A / read-only tools by intent cues without an extra model call; API callers can still pass an explicit mode | Available |
 | Project memory | Project boundaries, human confirmation, version replacement, up to 6 recalled items | Available |
 | Agent | Knowledge search, document reading, controlled arithmetic; persisted tool events | Available |
 | Task center | Durable queue, cancellation, explicit retry, restart recovery | Available |
-| Experience | Question outline, context usage, Markdown export, math/table/code rendering | Available |
+| Experience | Model picker (thinking effort/output limit/presets/sampling), question outline, context usage, Markdown export, math/table/code rendering, draggable sidebar width | Available |
 | AI terminal | Natural-language command generation, side-effect checks, `y`/`n` approval, session transcript | Experimental |
 | Browser reader | Read-only extension, one-time pairing, background reconnect, per-site permission | Experimental |
 | Material precheck | Four-step workflow, rule citations, checkpoint resume, human confirmation | Experimental |
+| Rule studio | Turn PRD into checkable rules, manual revisions, confirmed versions, versioned required-field checks | Experimental |
 
 ## Quick start
 
@@ -94,13 +96,13 @@ bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh
 ```
 
-Open **http://127.0.0.1:8000/**. Select `qwen3:14b` and choose free chat, knowledge Q&A, or Agent tools.
+Open **http://127.0.0.1:8000/**. The default model comes from `.env` (sample: `qwen3:14b`); the work mode is chosen automatically per turn (chat / document retrieval / read-only tools), and the model picker switches models and adjusts thinking effort and output limit. Image Q&A requires switching to an installed local model marked as vision.
 
 First run:
 
-1. Import `examples/sample-knowledge.md` and ask about design principles in knowledge mode.
-2. In Agent mode, ask “use the calculation tool to compute (73*4)+8/2” and expand the execution record.
-3. Open **Material Precheck · Experimental** and run the default synthetic material through a workflow.
+1. Import `examples/sample-knowledge.md` and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&A with citations.
+2. Ask “compute (73*4)+8/2” — it auto-routes to Agent tools; expand the execution record to inspect the call.
+3. Open **Material Precheck · Experimental** to run the default synthetic material, or open **Rule Studio · Aim 2** and paste a PRD to try rule extraction and confirmation.
 
 > Chat and task-center tools are read-only; use the separately confirmed AI terminal when you need a shell.
 
@@ -108,13 +110,25 @@ First run:
 
 | Layer | Implementation |
 | --- | --- |
-| Web | React / TypeScript / Vite |
+| Web | React / TypeScript / Vite / Ant Design |
 | API | FastAPI / Pydantic / HTTPX |
-| Inference | Local Ollama chat and embeddings |
-| Business data | SQLite: conversations, documents, chunks, task queue, run events, projects and memory; precheck workflows use a separate SQLite file |
+| Inference | Local Ollama chat and embeddings; model capabilities (vision/tools/thinking) come from the installed model |
+| Document parsing | Local text extraction for text/code/structured files and XLSX/DOCX/PPTX/PDF (text only, no OCR) |
+| Business data | SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck and rule studio use separate SQLite files |
 | Retrieval copy | LanceDB dense vectors + SQLite FTS5 |
 
 ## Deep dive
+
+<details>
+<summary><strong>Chat, auto routing and generation controls</strong> · automatic mode, vision uploads, remembered settings</summary>
+
+New conversations default to `auto` mode: the backend routes each turn to free chat, knowledge Q&amp;A, or read-only Agent tools using deterministic intent cues without an extra model call; an explicit `mode` is still respected, and the current route appears in the right summary pane.
+
+The model picker switches installed local models, thinking effort (off/low/high/xhigh), output limit, and presets, and exposes advanced sampling parameters; settings persist in browser `localStorage`. Models with thinking capability stream their reasoning.
+
+Models marked as vision can receive PNG/JPEG/WebP uploads from the composer (≤8 MB each, up to 6 per message); images are stored locally in `data/images` and are not added to the knowledge base. Document attachments use the same composer entry and scope retrieval to the current conversation.
+
+</details>
 
 <details>
 <summary><strong>Projects &amp; long-term memory</strong> · project boundary, human confirmation, versioning</summary>
@@ -230,6 +244,8 @@ npm test
 npm run build
 cd ../browser-extension
 npm test
+cd ..
+backend/.venv/bin/ruff check --config backend/pyproject.toml scripts
 ```
 
 Additional real local tests: `scripts/smoke-local.py`; mock tests are not real inference.
@@ -237,10 +253,11 @@ Repository source check: `python scripts/check-public.py`; it is an auxiliary ch
 
 ## Boundaries
 
-- The first release does not support PDF/OCR, image understanding, web search, enterprise connectors, or multi-user login, and does not claim to fit hundreds of thousands of characters into one context.
+- The first release does not support OCR/scanned-document recognition, web search, enterprise connectors, or multi-user login, and does not claim to fit hundreds of thousands of characters into one context. PDF/DOCX/PPTX/XLSX extraction is text-only and ignores embedded images or charts; image Q&A requires a local model marked as vision.
 - Long-document batch 1 supports 32 MB import, paginated preview, conversation-scoped retrieval, and resumable indexing; hierarchical summaries and whole-book Q&A are not implemented.
 - Agent tools are read-only; the AI terminal can execute commands after human confirmation and access files and networks available to the current account, with no OS sandbox.
-- Material precheck is an experimental workflow with synthetic rules; project memory recalls only active items within budget.
+- Material precheck is an experimental workflow with synthetic rules; the rule studio only checks required-field presence, not format, length, or truth; project memory recalls only active items within budget.
+- Image attachments and model output are not knowledge-base evidence.
 - Single backend worker, no enterprise auth/audit/high availability, not exposed to the public internet; physical network isolation, long-running stress, and full security audits are not certified.
 
 ## Docs
@@ -262,6 +279,7 @@ More: [documentation navigation](docs/README.md), [evolution history](docs/evolu
 
 ## Open source
 
-Source is [MIT](LICENSE); model licenses are in [models.md](docs/models.md). Weights, private materials,
-`.env`, runtime databases, and caches are not committed. Contribution rules are in
+Source is [MIT](LICENSE); model licenses are in [models.md](docs/models.md) and direct dependency
+licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Weights, private materials, `.env`,
+runtime databases, and caches are not committed. Contribution rules are in
 [CONTRIBUTING.md](CONTRIBUTING.md).

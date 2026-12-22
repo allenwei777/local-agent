@@ -800,16 +800,16 @@
       <div class="lang lang-zh">
         <div class="sec-head"><span class="sec-num">01</span><h2 data-toc="产品状态">产品状态：开发者 Alpha</h2></div>
         <div class="callout alpha">
-          <p><strong>当前优先打磨本地聊天、Markdown/TXT 知识库与可追溯引用。</strong></p>
-          <p>AI 终端、浏览器读取、材料预审为实验功能：现有测试不等于所有自然语言命令可靠或安全，使用前检查执行计划。</p>
+          <p><strong>当前优先打磨本地聊天、资料知识库与可追溯引用。</strong></p>
+          <p>AI 终端、浏览器读取、材料预审与规则工作台为实验功能：现有测试不等于所有自然语言命令可靠或安全，使用前检查执行计划。</p>
           <p>项目暂不宣称稳定 Beta、生产可用或无人监督自主执行。核心发布门槛及验证欠账见 <a href="docs/alpha-beta-quality.md">Alpha→Beta 质量计划</a>。</p>
         </div>
       </div>
       <div class="lang lang-en">
         <div class="sec-head"><span class="sec-num">01</span><h2 data-toc="Status">Status: Developer Alpha</h2></div>
         <div class="callout alpha">
-          <p><strong>The current focus is local chat, Markdown/TXT knowledge bases, and traceable citations.</strong></p>
-          <p>The AI terminal, browser reader, and material precheck are experimental: existing tests do not mean every natural-language command is reliable or safe. Review the execution plan before use.</p>
+          <p><strong>The current focus is local chat, document knowledge bases, and traceable citations.</strong></p>
+          <p>The AI terminal, browser reader, material precheck, and rule studio are experimental: existing tests do not mean every natural-language command is reliable or safe. Review the execution plan before use.</p>
           <p>The project does not claim stable Beta, production readiness, or unsupervised autonomous execution. See the <a href="docs/alpha-beta-quality.md">Alpha→Beta quality plan</a> for release gates and verification gaps.</p>
         </div>
       </div>
@@ -822,12 +822,12 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-chat" /></svg></div>
             <h3>自由对话</h3>
-            <p>本地模型、流式回答、停止生成、SQLite 会话恢复。</p>
+            <p>本地模型、流式回答（含思考过程）、停止生成、SQLite 会话恢复；识图模型可上传 PNG/JPEG/WebP 图片（单张 ≤8MB，每条最多 6 张）。</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-book" /></svg></div>
             <h3>知识库</h3>
-            <p>Markdown/TXT 上传（单文件默认上限 32MB；多文件可合并为一本书）、标题/代码围栏感知切片、索引进度、失败重试、嵌入索引断点续跑、分页原文与引用片段窗口、删除、内容去重。对话输入区可直接附加资料，附件只作用于当前会话，不影响其他会话检索。</p>
+            <p>支持 Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/常见代码文件/XLSX/DOCX/PPTX/PDF 上传（单文件默认上限 32MB；多文件可合并为一本书；PDF/Office 仅提取文本，无 OCR）、标题/代码围栏感知切片、索引进度、失败重试、嵌入索引断点续跑、分页原文与引用片段窗口、删除、内容去重。对话输入区可直接附加资料，附件只作用于当前会话，不影响其他会话检索。</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-quote" /></svg></div>
@@ -856,8 +856,8 @@
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-reason" /></svg></div>
-            <h3>推理模式</h3>
-            <p>快速/深度切换；深度自由对话对明确的小数比较和 ASCII 字母计数做有限精确校验。常识/逻辑正确率尚未解决，详见 <a href="docs/reasoning-reliability.md">实验与限制</a>。</p>
+            <h3>自动路由与生成参数</h3>
+            <p>默认 <code class="inline">auto</code> 按确定性意图线索把每轮请求路由到自由对话、知识库问答或只读工具，不额外调用模型分类；模型选择弹层设置模型、思考强度、输出上限与预设，并保存在浏览器本地。</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-display" /></svg></div>
@@ -877,12 +877,12 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-chat" /></svg></div>
             <h3>Free chat</h3>
-            <p>Local models, streaming answers, stop generation, and SQLite conversation restore.</p>
+            <p>Local models, streaming answers (including thinking), stop generation, and SQLite conversation restore; vision models accept PNG/JPEG/WebP images (≤8 MB each, up to 6 per message).</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-book" /></svg></div>
             <h3>Knowledge base</h3>
-            <p>Markdown/TXT upload (default 32 MB per file; multiple files can be merged into one book), heading/code-fence-aware chunking, indexing progress, failure retry, resumable embedding indexing, paginated source text and citation chunk windows, deletion, and content deduplication. Attach material directly from the composer; attachments apply only to the current conversation and do not affect retrieval in other conversations.</p>
+            <p>Supports Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF upload (default 32 MB per file; multiple files can be merged into one book; PDF/Office extract text only, no OCR), heading/code-fence-aware chunking, indexing progress, failure retry, resumable embedding indexing, paginated source text and citation chunk windows, deletion, and content deduplication. Attach material directly from the composer; attachments apply only to the current conversation and do not affect retrieval in other conversations.</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-quote" /></svg></div>
@@ -911,8 +911,8 @@
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-reason" /></svg></div>
-            <h3>Reasoning modes</h3>
-            <p>Fast/deep switching; deep free chat performs limited exact checks for clear decimal comparisons and ASCII letter counts. Commonsense/logic accuracy remains unsolved; see <a href="docs/reasoning-reliability.md">experiments and limits</a>.</p>
+            <h3>Auto routing &amp; generation controls</h3>
+            <p>Default <code class="inline">auto</code> routes each turn to free chat, knowledge Q&amp;A, or read-only tools using deterministic intent cues without an extra model call; the model picker sets model, thinking effort, output limit, and presets, persisted in the browser.</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-display" /></svg></div>
@@ -982,9 +982,24 @@
       </div>
     </section>
 
+    <section class="section" id="rules" data-section>
+      <div class="lang lang-zh">
+        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="规则工作台">规则工作台 <span class="badge exp">实验</span></h2></div>
+        <p>导航「规则工作台 · Aim 2」把一段 PRD 拆成可核对的规则：字段、适用人群、必填或选填、例外、原文依据。模型只出草稿，结构不合格会直接显示失败原因；人可以改表格、改 JSON 或写修订说明，每条修订都基于最新版本追加，不会覆盖历史。</p>
+        <p>确认需要勾选核对并比对草稿摘要，确认后生成只追加的版本；执行只使用已确认版本，回答“材料里填没填”，遇冲突、歧义、无依据时明确拒答。原文改动只追加新修订，旧版本仍可执行但必须重新确认。</p>
+        <p>当前只覆盖两个字段的必填性，规则是可替换的合成样例；确认只记在本机，不追溯到自然人。步骤说明与证据见 <a href="docs/aim2/README.md">docs/aim2</a>。</p>
+      </div>
+      <div class="lang lang-en">
+        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="Rule studio">Rule studio <span class="badge exp">Experimental</span></h2></div>
+        <p>Open <strong>Rule Studio · Aim 2</strong> to turn a PRD into checkable rules: field, audience scope, required or optional, exceptions, and source basis. The model only drafts; structurally invalid output shows the failure reason. Humans can edit the table, edit JSON, or write a revision note; each revision appends to the latest version and never overwrites history.</p>
+        <p>Confirmation requires a review checkbox and draft digest match; confirmed versions are append-only. Execution uses only a confirmed version and answers whether a material field is filled, refusing on conflict, ambiguity, or missing basis. Source changes append new revisions; old versions remain executable but need re-confirmation.</p>
+        <p>This experiment covers required-field presence for two fields only; rules are replaceable synthetic samples and confirmations stay local with no identity signature. See <a href="docs/aim2/README.md">docs/aim2</a> for steps and evidence.</p>
+      </div>
+    </section>
+
     <section class="section" id="browser" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="浏览器读取">浏览器读取 <span class="badge exp">实验</span></h2></div>
+        <div class="sec-head"><span class="sec-num">06</span><h2 data-toc="浏览器读取">浏览器读取 <span class="badge exp">实验</span></h2></div>
         <p>「浏览器读取」入口：手动在 Chrome 配置中安装<a href="browser-extension/README.md">只读扩展</a>，配对本地服务，按站点授权后新 Tab 读取可见正文和控件；可显式交给本机模型分析。首次配对一次，之后后台自动连接、日常只输入网址，不用一直开控制页。配对身份仅 Origin/令牌散列持久化；正文和分析仍只内存保存。</p>
         <p>当前扩展为 0.2；从 0.1 升级需重新加载扩展并完成一次配对迁移，之后不再需要。无点击、提交、请求头、Cookie/浏览器存储读取。网页访问会联网，内容临时在内存约 10 分钟，不写数据库。真实登录复用尚需安装后验收，详见<a href="docs/browser-reader-implementation.md">实现与验收边界</a>。</p>
         <div class="facts">
@@ -994,7 +1009,7 @@
         </div>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="Browser reader">Browser reader <span class="badge exp">Experimental</span></h2></div>
+        <div class="sec-head"><span class="sec-num">06</span><h2 data-toc="Browser reader">Browser reader <span class="badge exp">Experimental</span></h2></div>
         <p>The <strong>Browser Reader</strong> entry lets you install the <a href="browser-extension/README.md">read-only extension</a> manually in a Chrome profile, pair it with the local service, grant per-site permission, and read visible text and controls in a new tab. You can explicitly hand the page to the local model for analysis. Pair once; afterwards it reconnects in the background, and daily use only requires entering a URL, with no need to keep a control page open. Only the pairing origin/token hash is persisted; page content and analysis stay in memory only.</p>
         <p>The current extension is 0.2; upgrading from 0.1 requires reloading the extension and completing one pairing migration, after which no further migration is needed. No clicks, submissions, request headers, cookies, or browser storage are read. Visiting a web page uses the network; content is kept in memory for about 10 minutes and is not written to the database. Reusing real logged-in sessions still requires post-install acceptance; see <a href="docs/browser-reader-implementation.md">implementation and acceptance boundaries</a>.</p>
         <div class="facts">
@@ -1007,7 +1022,7 @@
 
     <section class="section" id="jobs" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">06</span><h2 data-toc="后台任务中心">后台任务中心</h2></div>
+        <div class="sec-head"><span class="sec-num">07</span><h2 data-toc="后台任务中心">后台任务中心</h2></div>
         <p>打开导航中的「任务中心」，输入指令并提交。任务立即持久化到本机数据库，由独立后台 worker 执行；网页默认展示状态和结果，工具事实/执行明细折叠可查。刷新、换页或关闭网页不会取消任务；可取消排队/执行中的任务，失败、取消或中断后可显式创建重试任务，旧记录保留。电脑和后台服务必须保持运行。</p>
         <div class="callout">
           <p>例如输入“查询 8091 端口被哪个进程监听”，<strong>先勾选允许只读本机诊断</strong>。诊断仅开放 TCP 监听进程与系统基本信息，不开放任意命令、结束进程或桌面控制。普通聊天不会自动获得诊断权限。</p>
@@ -1015,7 +1030,7 @@
         <p>服务重启继续排队任务，执行中任务标记中断，不自动重放。详见<a href="docs/background-jobs-design.md">后台任务技术方案</a>。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">06</span><h2 data-toc="Task center">Background task center</h2></div>
+        <div class="sec-head"><span class="sec-num">07</span><h2 data-toc="Task center">Background task center</h2></div>
         <p>Open <strong>Task Center</strong> from the navigation, enter an instruction, and submit. The task is persisted immediately in the local database and executed by an independent background worker; the page shows status and results by default, with tool facts/execution details available in a collapsed view. Refreshing, navigating away, or closing the page does not cancel the task; queued/running tasks can be cancelled, and failed/cancelled/interrupted tasks can be explicitly retried as a new task while the old record is retained. The computer and background service must remain running.</p>
         <div class="callout">
           <p>For example, enter “which process is listening on port 8091” and <strong>first check the box to allow read-only local diagnostics</strong>. Diagnostics expose only TCP listener processes and basic system information, not arbitrary commands, process termination, or desktop control. Normal chat does not automatically gain diagnostic permission.</p>
@@ -1026,7 +1041,7 @@
 
     <section class="section" id="terminal" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">07</span><h2 data-toc="AI 终端">AI 终端 <span class="badge exp">实验</span></h2></div>
+        <div class="sec-head"><span class="sec-num">08</span><h2 data-toc="AI 终端">AI 终端 <span class="badge exp">实验</span></h2></div>
         <p>打开「AI 终端」使用与对话页统一的单侧栏、中央内容、右摘要外壳；主区保留等宽命令/输出观感，不使用独立仿 macOS 浮窗、装饰圆点或聊天气泡。侧栏三点菜单可重命名/删除会话，有待处理或执行任务时后端拒绝删除。底部固定一个 <code class="inline">❯</code> 自然语言输入框，右侧目录仅导航当前已加载的最近任务。</p>
         <p>自然语言输入 → AI 生成实际命令/参数或完整 shell 脚本 → 后端检查计划与副作用 → 观察类且未检测到写入等副作用的查询自动执行；其他计划展示影响，输入 <code class="inline">y</code> 执行、<code class="inline">n</code> 取消（也可点内联按钮）→ 后台执行 → stdout/stderr、退出码和解释追加。意图与副作用检测是工程策略，不是任意程序安全证明。</p>
         <div class="keyrow">
@@ -1042,7 +1057,7 @@
         <p>默认工作区为本仓库，可通过本机 <code class="inline">.env</code> 的 <code class="inline">TERMINAL_WORKSPACE</code> 改为另一可信项目。不提供 sudo/密码交互、凭据目录操作、交互式 PTY 或常驻服务。旧记录仍可回看；旧失败记录点击“按原需求重新规划”即可走生成式流程。详见<a href="docs/terminal-console-design.md">终端窗口方案</a>与<a href="docs/generative-terminal-design.md">生成式终端方案</a>。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">07</span><h2 data-toc="AI terminal">AI terminal <span class="badge exp">Experimental</span></h2></div>
+        <div class="sec-head"><span class="sec-num">08</span><h2 data-toc="AI terminal">AI terminal <span class="badge exp">Experimental</span></h2></div>
         <p>Open <strong>AI Terminal</strong> to use the same single sidebar, central content, and right summary shell as the chat page; the main area keeps the monospace command/output feel, without a separate macOS-style floating window, decorative dots, or chat bubbles. The sidebar's three-dot menu renames/deletes conversations; the backend rejects deletion when a pending or running task exists. A fixed <code class="inline">❯</code> natural-language input sits at the bottom, and the right outline only navigates recently loaded tasks.</p>
         <p>Natural language input → AI generates actual commands/arguments or a complete shell script → backend checks the plan and side effects → observation queries with no detected writes or other side effects run automatically; other plans display their impact, and you type <code class="inline">y</code> to execute or <code class="inline">n</code> to cancel (inline buttons work too) → background execution → stdout/stderr, exit code, and explanation are appended. Intent and side-effect detection is an engineering policy, not a proof that arbitrary programs are safe.</p>
         <div class="keyrow">
@@ -1061,7 +1076,7 @@
 
     <section class="section" id="quickstart" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">08</span><h2 data-toc="快速开始">快速开始</h2></div>
+        <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="快速开始">快速开始</h2></div>
         <p>前置：Python 3.11–3.14（本机 3.14 测试通过）、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网；安装好后的应用请求走本机。</p>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Terminal 1 · 启动本地模型服务</span><button type="button" class="copy">复制</button></div>
@@ -1078,17 +1093,17 @@ bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh</code></pre>
         </div>
-        <p>打开 <strong>http://127.0.0.1:8000/</strong>。模型选择 qwen3:14b，工作模式可选自由对话、知识库问答或 Agent 工具。知识问答前先到知识库导入文档，等待状态“可检索”。模型和依赖不随仓库分发，单文件最大 32MB，多文件可合并为一本书；上传只支持 UTF-8 Markdown/TXT。</p>
+        <p>打开 <strong>http://127.0.0.1:8000/</strong>。默认模型来自 <code class="inline">.env</code>（示例为 <code class="inline">qwen3:14b</code>）；工作模式默认自动判断（普通对话 / 资料检索 / 只读工具），模型选择弹层可切换模型并调整思考强度与输出上限。识图问答需切换到标注「识图」的已安装本地模型。知识问答前先到知识库导入资料，等待状态“可检索”；支持 Markdown/TXT/JSON/CSV/YAML/XML/HTML/代码/XLSX/DOCX/PPTX/PDF（单文件默认上限 32MB，多文件可合并为一本书；PDF/Office 仅提取文本，无 OCR）。</p>
         <h3>第一次体验</h3>
         <ol>
-          <li>导入 <code class="inline">examples/sample-knowledge.md</code>，在知识模式提问设计原则。</li>
-          <li>在 Agent 模式要求“使用计算工具计算 (73*4)+8/2”，展开执行记录观察调用过程。</li>
-          <li>到「材料预审 · 实验」用默认合成材料跑一轮工作流，观察四步进度与规则原文引用。</li>
+          <li>导入 <code class="inline">examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。</li>
+          <li>直接要求“帮我计算 (73*4)+8/2”，自动进入 Agent 工具，展开执行记录观察调用过程。</li>
+          <li>到「材料预审 · 实验」用默认合成材料跑一轮工作流，或到「规则工作台 · Aim 2」粘贴一段 PRD 体验拆规则与确认版本。</li>
         </ol>
         <p>聊天/任务中心的工具只读；需要 shell 时使用单独确认的 AI 终端。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">08</span><h2 data-toc="Quick start">Quick start</h2></div>
+        <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="Quick start">Quick start</h2></div>
         <p>Prerequisites: Python 3.11–3.14 (tested locally on 3.14), Node 20.19+ / 22.12+, and official Ollama. Downloading dependencies and weights requires network; after installation, application requests stay on the local machine.</p>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Terminal 1 · Start the local model service</span><button type="button" class="copy">Copy</button></div>
@@ -1105,12 +1120,12 @@ bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh</code></pre>
         </div>
-        <p>Open <strong>http://127.0.0.1:8000/</strong>. Select qwen3:14b and choose free chat, knowledge Q&amp;A, or Agent tools. Before knowledge Q&amp;A, import documents into the knowledge base and wait for “searchable”. Models and dependencies are not distributed with the repository; the default per-file limit is 32 MB, and multiple files can be merged into one book; uploads support UTF-8 Markdown/TXT only.</p>
+        <p>Open <strong>http://127.0.0.1:8000/</strong>. The default model comes from <code class="inline">.env</code> (sample: <code class="inline">qwen3:14b</code>); the work mode is chosen automatically per turn (chat / document retrieval / read-only tools), and the model picker switches models and adjusts thinking effort and output limit. Image Q&amp;A requires switching to an installed local model marked as vision. Before knowledge Q&amp;A, import material into the knowledge base and wait for “searchable”; supports Markdown/TXT/JSON/CSV/YAML/XML/HTML/code/XLSX/DOCX/PPTX/PDF (32 MB per file default, multiple files can be merged into one book; PDF/Office extract text only, no OCR).</p>
         <h3>First run</h3>
         <ol>
-          <li>Import <code class="inline">examples/sample-knowledge.md</code> and ask about design principles in knowledge mode.</li>
-          <li>In Agent mode, ask “use the calculation tool to compute (73*4)+8/2” and expand the execution record.</li>
-          <li>Open <strong>Material Precheck · Experimental</strong> and run the default synthetic material through a workflow to see the four-step progress and rule citations.</li>
+          <li>Import <code class="inline">examples/sample-knowledge.md</code> and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&amp;A with citations.</li>
+          <li>Ask “compute (73*4)+8/2” — it auto-routes to Agent tools; expand the execution record to inspect the call.</li>
+          <li>Open <strong>Material Precheck · Experimental</strong> to run the default synthetic material, or open <strong>Rule Studio · Aim 2</strong> and paste a PRD to try rule extraction and confirmation.</li>
         </ol>
         <p>Chat/task-center tools are read-only; use the separately confirmed AI terminal when you need a shell.</p>
       </div>
@@ -1118,15 +1133,16 @@ bash scripts/start.sh</code></pre>
 
     <section class="section" id="architecture" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="架构与方案">架构与方案</h2></div>
+        <div class="sec-head"><span class="sec-num">10</span><h2 data-toc="架构与方案">架构与方案</h2></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">层</th><th scope="col">实现</th></tr></thead>
             <tbody>
-              <tr><td>Web</td><td>React / TypeScript / Vite</td></tr>
+              <tr><td>Web</td><td>React / TypeScript / Vite / Ant Design</td></tr>
               <tr><td>API</td><td>FastAPI / Pydantic / HTTPX</td></tr>
-              <tr><td>推理</td><td>本地 Ollama 聊天与嵌入</td></tr>
-              <tr><td>业务数据</td><td>SQLite：会话、文档、片段、任务队列、运行事件、项目与记忆；材料预审工作流使用独立 SQLite 文件</td></tr>
+              <tr><td>推理</td><td>本地 Ollama 聊天与嵌入；模型能力（识图/工具/思考）取自本机模型声明</td></tr>
+              <tr><td>文档解析</td><td>本地文本提取：文本/代码/结构化文件、XLSX/DOCX/PPTX/PDF（仅文本，无 OCR）</td></tr>
+              <tr><td>业务数据</td><td>SQLite：会话、图片元数据、文档、片段、任务队列、运行事件、项目与记忆；材料预审与规则工作台使用独立 SQLite 文件</td></tr>
               <tr><td>检索副本</td><td>LanceDB dense vectors + SQLite FTS5</td></tr>
             </tbody>
           </table>
@@ -1144,15 +1160,16 @@ bash scripts/start.sh</code></pre>
         <p style="margin-top:18px;font-size:13px;color:var(--muted)">超长文档批次 1 已实现：32MB 导入、分页预览、会话范围检索、断点续跑；分层摘要与全书问答未实现。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="Architecture">Architecture &amp; design</h2></div>
+        <div class="sec-head"><span class="sec-num">10</span><h2 data-toc="Architecture">Architecture &amp; design</h2></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Layer</th><th scope="col">Implementation</th></tr></thead>
             <tbody>
-              <tr><td>Web</td><td>React / TypeScript / Vite</td></tr>
+              <tr><td>Web</td><td>React / TypeScript / Vite / Ant Design</td></tr>
               <tr><td>API</td><td>FastAPI / Pydantic / HTTPX</td></tr>
-              <tr><td>Inference</td><td>Local Ollama chat and embeddings</td></tr>
-              <tr><td>Business data</td><td>SQLite: conversations, documents, chunks, task queue, run events, projects and memory; material precheck workflows use a separate SQLite file</td></tr>
+              <tr><td>Inference</td><td>Local Ollama chat and embeddings; model capabilities (vision/tools/thinking) come from the installed model</td></tr>
+              <tr><td>Document parsing</td><td>Local text extraction for text/code/structured files and XLSX/DOCX/PPTX/PDF (text only, no OCR)</td></tr>
+              <tr><td>Business data</td><td>SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck and rule studio use separate SQLite files</td></tr>
               <tr><td>Retrieval copy</td><td>LanceDB dense vectors + SQLite FTS5</td></tr>
             </tbody>
           </table>
@@ -1173,7 +1190,7 @@ bash scripts/start.sh</code></pre>
 
     <section class="section" id="verification" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">10</span><h2 data-toc="验证">验证</h2></div>
+        <div class="sec-head"><span class="sec-num">11</span><h2 data-toc="验证">验证</h2></div>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Tests &amp; build</span><button type="button" class="copy">复制</button></div>
           <pre><code>cd backend
@@ -1183,12 +1200,14 @@ cd ../frontend
 npm test
 npm run build
 cd ../browser-extension
-npm test</code></pre>
+npm test
+cd ..
+backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre>
         </div>
         <p>真实本地测试另有 <code class="inline">scripts/smoke-local.py</code>，不能把 mock 测试当成真实推理。仓库源检查：<code class="inline">python scripts/check-public.py</code>。它只是辅助检查，不是完整秘密扫描。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">10</span><h2 data-toc="Verification">Verification</h2></div>
+        <div class="sec-head"><span class="sec-num">11</span><h2 data-toc="Verification">Verification</h2></div>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Tests &amp; build</span><button type="button" class="copy">Copy</button></div>
           <pre><code>cd backend
@@ -1198,7 +1217,9 @@ cd ../frontend
 npm test
 npm run build
 cd ../browser-extension
-npm test</code></pre>
+npm test
+cd ..
+backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre>
         </div>
         <p>Additional real local tests: <code class="inline">scripts/smoke-local.py</code>; mock tests are not real inference. Repository source check: <code class="inline">python scripts/check-public.py</code>. It is an auxiliary check, not a complete secret scan.</p>
       </div>
@@ -1206,8 +1227,8 @@ npm test</code></pre>
 
     <section class="section" id="boundaries" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">11</span><h2 data-toc="边界与后续">边界与后续</h2></div>
-        <p>首版不支持 PDF/OCR、看图、联网搜索、企业连接器、多人登录，不宣称十几万字能一次性装进上下文。知识库适用于局部证据检索；长文档批次 1 已支持 32MB 导入、分页预览、会话范围检索与断点续跑，分层摘要与全书问答尚未实现。</p>
+        <div class="sec-head"><span class="sec-num">12</span><h2 data-toc="边界与后续">边界与后续</h2></div>
+        <p>首版不支持 OCR/扫描件识别、联网搜索、企业连接器、多人登录，不宣称十几万字能一次性装进上下文。PDF/DOCX/PPTX/XLSX 只提取文本，不解析内嵌图片或图表；图片问答依赖标注「识图」的本地模型。知识库适用于局部证据检索；长文档批次 1 已支持 32MB 导入、分页预览、会话范围检索与断点续跑，分层摘要与全书问答尚未实现。</p>
         <div class="compare">
           <div class="compare-card">
             <h3><span class="tag">只读</span> Agent / 任务中心</h3>
@@ -1218,12 +1239,12 @@ npm test</code></pre>
             <p>人工确认后可执行模型生成的命令，能访问当前账号的文件和网络，没有 OS 沙箱。两者不是同一条安全边界。</p>
           </div>
         </div>
-        <p>材料预审是合成规则的实验工作流；项目记忆只召回已生效且在预算内的条目。Agent 工具选择仍受模型能力影响，执行记录是动作摘要，不是隐藏推理。</p>
+        <p>材料预审是合成规则的实验工作流；规则工作台只判断必填性，不校验格式、长度或真假；项目记忆只召回已生效且在预算内的条目；图片附件与模型输出不作为知识库证据。Agent 工具选择仍受模型能力影响，执行记录是动作摘要，不是隐藏推理。</p>
         <p>当前支持本地静态打包运行（8000）及 Vite 开发热更新（5173）；单后端 worker，避免多实例共用数据库。无企业认证/审计/高可用，不对公网开放。物理断网、长期压力与完整安全审计未认证。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">11</span><h2 data-toc="Boundaries">Boundaries &amp; next steps</h2></div>
-        <p>The first release does not support PDF/OCR, image understanding, web search, enterprise connectors, or multi-user login, and does not claim to fit hundreds of thousands of characters into one context. The knowledge base is for local evidence retrieval; long-document batch 1 supports 32 MB import, paginated preview, conversation-scoped retrieval, and resumable indexing; hierarchical summaries and whole-book Q&amp;A are not implemented.</p>
+        <div class="sec-head"><span class="sec-num">12</span><h2 data-toc="Boundaries">Boundaries &amp; next steps</h2></div>
+        <p>The first release does not support OCR/scanned-document recognition, web search, enterprise connectors, or multi-user login, and does not claim to fit hundreds of thousands of characters into one context. PDF/DOCX/PPTX/XLSX extraction is text-only and ignores embedded images or charts; image Q&amp;A requires a local model marked as vision. The knowledge base is for local evidence retrieval; long-document batch 1 supports 32 MB import, paginated preview, conversation-scoped retrieval, and resumable indexing; hierarchical summaries and whole-book Q&amp;A are not implemented.</p>
         <div class="compare">
           <div class="compare-card">
             <h3><span class="tag">Read-only</span> Agent / Task Center</h3>
@@ -1234,23 +1255,23 @@ npm test</code></pre>
             <p>After human confirmation, model-generated commands can execute and access files and networks available to the current account, with no OS sandbox. The two are not the same security boundary.</p>
           </div>
         </div>
-        <p>Material precheck is an experimental workflow with synthetic rules; project memory recalls only active items within budget. Agent tool selection still depends on model capability; execution records are action summaries, not hidden reasoning.</p>
+        <p>Material precheck is an experimental workflow with synthetic rules; the rule studio only checks required-field presence, not format, length, or truth; project memory recalls only active items within budget; image attachments and model output are not knowledge-base evidence. Agent tool selection still depends on model capability; execution records are action summaries, not hidden reasoning.</p>
         <p>Currently supports local static packaged runtime (8000) and Vite dev hot reload (5173); single backend worker to avoid multiple instances sharing the database. No enterprise auth/audit/high availability; not exposed to the public internet. Physical network isolation, long-running stress, and full security audits are not certified.</p>
       </div>
     </section>
 
     <section class="section" id="opensource" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">12</span><h2 data-toc="开源">开源</h2></div>
-        <p>源码 <a href="LICENSE">MIT</a>，模型许可见 <a href="docs/models.md">models.md</a>。权重、私有资料、<code class="inline">.env</code>、运行数据库和缓存不提交。贡献规则见 <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>。</p>
+        <div class="sec-head"><span class="sec-num">13</span><h2 data-toc="开源">开源</h2></div>
+        <p>源码 <a href="LICENSE">MIT</a>，模型许可见 <a href="docs/models.md">models.md</a>。权重、私有资料、<code class="inline">.env</code>、运行数据库和缓存不提交。直接依赖许可见 <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>。贡献规则见 <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>。</p>
         <div class="license-card">
           <span class="mit">MIT LICENSE</span>
           <p>代码以 MIT 许可开源；模型与依赖保留各自许可。权重、私有资料与运行数据不随仓库分发。</p>
         </div>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">12</span><h2 data-toc="Open source">Open source</h2></div>
-        <p>Source is <a href="LICENSE">MIT</a>; model licenses are in <a href="docs/models.md">models.md</a>. Weights, private materials, <code class="inline">.env</code>, runtime databases, and caches are not committed. Contribution rules are in <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+        <div class="sec-head"><span class="sec-num">13</span><h2 data-toc="Open source">Open source</h2></div>
+        <p>Source is <a href="LICENSE">MIT</a>; model licenses are in <a href="docs/models.md">models.md</a>. Weights, private materials, <code class="inline">.env</code>, runtime databases, and caches are not committed. Direct dependency licenses are in <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>. Contribution rules are in <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
         <div class="license-card">
           <span class="mit">MIT LICENSE</span>
           <p>Code is open-sourced under MIT; models and dependencies keep their own licenses. Weights, private materials, and runtime data are not distributed with the repository.</p>

@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `browser-extension/package.json`.
 - Added `THIRD_PARTY_NOTICES.md` summarizing direct dependency licenses and linked it from
   `CONTRIBUTING.md`.
+- Synced `README.md`, `README.en.md`, and `README.html` with current code: auto work-mode
+  routing, model/generation controls, vision image uploads, expanded document formats,
+  rule studio coverage, revised boundaries, and updated verification commands.
 
 ## [0.1.0-alpha.1] - 2026-12-22
 
