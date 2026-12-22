@@ -533,13 +533,22 @@ export default function ChatPage() {
               disabled={busy || uploadingDocs} onChange={e => { stageFiles(e.target.files); e.target.value = ""; }} />
             <Button size="small" type="text" icon={<PaperClipOutlined />} disabled={busy || uploadingDocs} onClick={() => fileInput.current?.click()}>资料</Button>
             <Tag className="chip-static">本地电脑</Tag>
-            <Select aria-label="思考强度" size="small" value={mode === "agent" ? "off" : effort}
-              disabled={busy || mode === "agent"} onChange={v => { setEffort(v); setPreset("custom"); }}
-              style={{ width: 86 }} options={EFFORT_OPTIONS} />
-            <Select aria-label="最大输出" size="small" value={maxOutput === null ? "auto" : String(maxOutput)}
-              disabled={busy} onChange={v => { setMaxOutput(v === "auto" ? null : Number(v)); setPreset("custom"); }}
-              style={{ width: 86 }} options={MAX_OUTPUT_OPTIONS} />
-            <Select aria-label="输入区工作模式" size="small" value={mode} onChange={v => setMode(v)} style={{ width: 128 }} options={MODES} />
+            <span className="composer-field">
+              <span className="composer-field-label">思考强度</span>
+              <Select aria-label="思考强度" size="small" value={mode === "agent" ? "off" : effort}
+                disabled={busy || mode === "agent"} onChange={v => { setEffort(v); setPreset("custom"); }}
+                style={{ width: 88 }} options={EFFORT_OPTIONS} />
+            </span>
+            <span className="composer-field">
+              <span className="composer-field-label">输出上限</span>
+              <Select aria-label="最大输出" size="small" value={maxOutput === null ? "auto" : String(maxOutput)}
+                disabled={busy} onChange={v => { setMaxOutput(v === "auto" ? null : Number(v)); setPreset("custom"); }}
+                style={{ width: 86 }} options={MAX_OUTPUT_OPTIONS} />
+            </span>
+            <span className="composer-field">
+              <span className="composer-field-label">工作模式</span>
+              <Select aria-label="输入区工作模式" size="small" value={mode} onChange={v => setMode(v)} style={{ width: 128 }} options={MODES} />
+            </span>
             {docsIndexing && <Tag color="gold" icon={<LoadingOutlined />}>资料索引中</Tag>}
             <span className="muted">按需确认 · 只读工具</span>
             <span className="composer-spacer" />

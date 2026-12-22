@@ -115,6 +115,8 @@ pre { margin: 0; }
 .composer-box .ant-input { font-size: 15px; padding: 4px 0; }
 .composer-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .composer-spacer { flex: 1; }
+.composer-field { display: inline-flex; align-items: center; gap: 4px; }
+.composer-field-label { font-size: 12px; color: #7a8799; white-space: nowrap; }
 .composer-model { font-size: 12px; color: #888; }
 .chip-static.ant-tag { border: 0; background: #eef4ff; color: #3978e9; border-radius: 20px; margin: 0; }
 .attach-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; margin-bottom: 8px; border: 1px solid #d7deea; border-radius: 10px; background: #f7f9ff; font-size: 12px; }
