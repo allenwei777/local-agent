@@ -38,7 +38,7 @@
 ## Preview
 
 <p align="center">
-  <img src="docs/assets/preview-home.png" width="720" alt="local-agent new chat home: scenario presets, auto routing and local model" />
+  <img src="docs/assets/preview-home-en.png" width="720" alt="local-agent new chat home in English: scenario presets, auto routing and local model" />
 </p>
 
 <p align="center">New chat home: quick Q&amp;A / document Q&amp;A / vision Q&amp;A / code assistant / deep analysis / calculator; local runtime with automatic document-retrieval and tool routing.</p>

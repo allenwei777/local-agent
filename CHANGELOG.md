@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Documentation and packaging
+- Added an English UI preview image for the English site and `README.en.md`; the homepage now
+  swaps its preview image with the selected site language.
 - Added dark/light theme switching and Chinese/English switching to both GitHub Pages pages,
   with localStorage persistence, system preference fallback, bilingual titles/descriptions,
   light-theme terminal contrast, and mobile-safe header controls.
