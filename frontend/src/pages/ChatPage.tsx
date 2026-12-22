@@ -753,7 +753,7 @@ export default function ChatPage() {
               accept={UPLOAD_ACCEPT}
               disabled={busy || uploadingDocs || uploadingImage}
               onChange={e => { pickFiles(e.target.files); e.target.value = ""; }} />
-            <Tooltip title={supportsVision ? "上传资料或图片（MD/TXT/JSON/CSV/XLSX/DOCX/PPTX/PDF/代码 + PNG/JPEG/WebP）" : "上传资料（MD/TXT/JSON/CSV/XLSX/DOCX/PPTX/PDF/代码；当前模型不支持图片识别）"}>
+            <Tooltip title={supportsVision ? "上传资料或图片" : "上传资料（当前模型不支持图片识别）"}>
               <Button className="composer-add" type="text" shape="circle" aria-label="上传资料或图片"
                 icon={<PlusOutlined />} loading={uploadingDocs || uploadingImage}
                 disabled={busy || uploadingDocs || uploadingImage}
