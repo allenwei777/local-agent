@@ -60,6 +60,9 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         await app.state.knowledge.start()
         app.state.runs = RunRepository(conn)
         app.state.agent = Executor(app.state.chat_model, Tools(app.state.knowledge), app.state.runs)
+        app.state.auto_agent = Executor(
+            app.state.chat_model, Tools(app.state.knowledge, allow_diagnostics=True), app.state.runs
+        )
         app.state.jobs = JobService(app.state, JobRepository(conn))
         await app.state.jobs.start()
         app.state.terminal = TerminalService(app.state, TerminalRepository(conn))

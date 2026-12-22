@@ -58,7 +58,7 @@ class ChatRequest(BaseModel):
     repeat_penalty: float | None = Field(default=None, ge=0.5, le=2)
     seed: int | None = Field(default=None, ge=0)
     use_knowledge_base: bool = False
-    mode: Literal["chat", "knowledge", "agent"] = "chat"
+    mode: Literal["auto", "chat", "knowledge", "agent"] = "auto"
     temperature: float | None = Field(default=None,ge=0,le=2)
     model: str | None = Field(default=None, max_length=200)
     top_k: int | None = Field(default=None, ge=1, le=20)
@@ -76,6 +76,7 @@ class ChatStreamEvent(BaseModel):
     memory_ids: list[str] | None = None
     memory_bytes: int | None = None
     model: str | None = None
+    mode: Literal["chat", "knowledge", "agent"] | None = None
     content: str | None = None
     citations: list[Citation] | None = None
     error: str | None = None

@@ -16,6 +16,7 @@ export interface StreamEvent {
   memory_ids?:string[];
   memory_bytes?:number;
   model?: string;
+  mode?: "chat" | "knowledge" | "agent";
   content?: string | null;
   citations?: Citation[] | null;
   error?: string | null;

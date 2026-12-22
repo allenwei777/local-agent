@@ -18,11 +18,11 @@ import MessageBubble from "../components/MessageBubble";
 
 const docStatuses: Record<string, string> = { pending: "待索引", indexing: "索引中", ready: "可检索", error: "索引失败" };
 const docTagColor: Record<string, string> = { pending: "gold", indexing: "blue", ready: "green", error: "red" };
-const MODES = [
-  { value: "chat", label: "自由对话" },
-  { value: "knowledge", label: "知识库问答" },
-  { value: "agent", label: "Agent 工具" },
-];
+const MODE_LABELS: Record<string, string> = {
+  chat: "自由对话",
+  knowledge: "知识库问答",
+  agent: "Agent 工具",
+};
 type Effort = "off" | "low" | "high" | "xhigh";
 const EFFORT_OPTIONS: { value: Effort; label: string }[] = [
   { value: "off", label: "关闭" },
@@ -65,7 +65,7 @@ export default function ChatPage() {
   const [active, setActive] = useState<string | null>(sessionStorage.getItem("local-agent-active"));
   const [models, setModels] = useState<ModelList | null>(null);
   const [model, setModel] = useState("");
-  const [mode, setMode] = useState<"chat" | "knowledge" | "agent">("chat");
+  const [lastMode, setLastMode] = useState<"" | "chat" | "knowledge" | "agent">("");
   const [effort, setEffort] = useState<Effort>("off");
   const [maxOutput, setMaxOutput] = useState<number | null>(null);
   const [preset, setPreset] = useState("custom");
@@ -168,7 +168,6 @@ export default function ChatPage() {
         return [...previous, ...uploaded.filter(doc => !known.has(doc.document_id))];
       });
       setStagedFiles([]); setDocTitle("");
-      if (mode !== "knowledge") setMode("knowledge");
     } catch (e) {
       setError(e instanceof Error ? e.message : "资料上传失败");
     } finally {
@@ -227,7 +226,7 @@ export default function ChatPage() {
     const text = input.trim();
     if (!text || pending.current || !model) return;
     if (stagedFiles.length) { setError("先上传或取消待上传的资料"); return; }
-    if (mode === "knowledge" && docsIndexing) { setError("资料还在索引，完成后才能基于它提问。"); return; }
+    if (docsIndexing) { setError("资料还在索引，完成后才能基于它提问。"); return; }
     pending.current = true;
     const abort = new AbortController();
     controller.current = abort;
@@ -242,11 +241,11 @@ export default function ChatPage() {
     const update = (fn: (message: SavedMessage) => SavedMessage) =>
       setMessages(previous => previous.map(m => m.id === assistantId ? fn(m) : m));
     try {
-      const effectiveEffort: Effort = mode === "agent" ? "off" : effort;
+      const effectiveEffort: Effort = effort;
       await streamChat({
         message: text, model, conversation_id: key,
         ...(!key && project ? { project_id: project } : {}),
-        use_knowledge_base: mode === "knowledge", mode, temperature,
+        mode: "auto", temperature,
         reasoning: effectiveEffort !== "off",
         reasoning_effort: effectiveEffort,
         ...(maxOutput !== null ? { max_output_tokens: maxOutput } : {}),
@@ -261,6 +260,7 @@ export default function ChatPage() {
         if (event.type === "meta" && event.conversation_id) {
           accepted = true;
           key = event.conversation_id; setActive(key);
+          if (event.mode) setLastMode(event.mode);
           if (event.run_id) update(m => ({ ...m, run_id: event.run_id }));
         } else if (event.type === "step" && event.event) {
           const step = event.event;
@@ -311,7 +311,7 @@ export default function ChatPage() {
   };
 
   const activeTitle = conversations.find(c => c.conversation_id === active)?.title || "新对话";
-  const currentEffort: Effort = mode === "agent" ? "off" : effort;
+  const currentEffort: Effort = effort;
   const effortLabel = EFFORT_OPTIONS.find(item => item.value === currentEffort)?.label ?? currentEffort;
   const maxOutputValue = maxOutput === null ? "auto" : String(maxOutput);
   const maxOutputLabel = MAX_OUTPUT_OPTIONS.find(item => item.value === maxOutputValue)?.label ?? maxOutputValue;
@@ -340,13 +340,11 @@ export default function ChatPage() {
             {EFFORT_OPTIONS.map(option => (
               <button key={option.value} type="button"
                 className={`model-picker-option${currentEffort === option.value ? " active" : ""}`}
-                disabled={mode === "agent"}
                 onClick={() => { setEffort(option.value); setPreset("custom"); }}>
                 {option.label}
               </button>
             ))}
           </div>
-          {mode === "agent" && <small className="muted">Agent 模式固定关闭思考</small>}
         </div>
         <div className="model-picker-section">
           <div className="model-picker-row">
@@ -391,11 +389,10 @@ export default function ChatPage() {
           <Button size="small" onClick={() => void refreshModels().catch(e => setError(e.message))}>刷新</Button>
         </div>
       </label>
-      <label className="settings-field">
+      <div className="settings-field">
         <span>工作模式</span>
-        <Select aria-label="工作模式" value={mode} disabled={busy} onChange={v => setMode(v)} style={{ width: "100%" }} options={MODES} />
-        <small className="muted">仅本地运行 · 只读工具</small>
-      </label>
+        <small className="muted">自动判断：普通对话 / 资料检索 / 只读工具调用（当前：{lastMode ? MODE_LABELS[lastMode] : "尚未判断"}）</small>
+      </div>
       <label className="settings-field">
         <span>预设场景</span>
         <Select aria-label="预设场景" value={preset} disabled={busy}
@@ -413,7 +410,7 @@ export default function ChatPage() {
       </label>
       <label className="settings-field">
         <span>创造性 {temperature}</span>
-        <Slider aria-label="创造性" min={0} max={1} step={0.1} value={temperature} disabled={busy || mode === "agent"}
+        <Slider aria-label="创造性" min={0} max={1} step={0.1} value={temperature} disabled={busy}
           onChange={v => { setTemperature(v); setPreset("custom"); }} tooltip={{ open: undefined }} />
       </label>
       <Collapse
@@ -423,14 +420,14 @@ export default function ChatPage() {
           children: <div className="settings-advanced-body">
             <div className="settings-row-switch">
               <span>参考项目记忆</span>
-              <Switch size="small" checked={useMemory} disabled={busy || mode === "agent"} onChange={setUseMemory} />
+              <Switch size="small" checked={useMemory} disabled={busy} onChange={setUseMemory} />
             </div>
             <label className="settings-field">
               <span>知识库检索条数</span>
-              <Select aria-label="知识库检索条数" size="small" value={retrievalTopK} disabled={busy || mode !== "knowledge"}
+              <Select aria-label="知识库检索条数" size="small" value={retrievalTopK} disabled={busy}
                 onChange={setRetrievalTopK} style={{ width: 80 }}
                 options={[1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))} />
-              {mode !== "knowledge" && <small className="muted">知识库问答模式生效</small>}
+              <small className="muted">自动检索资料时生效</small>
             </label>
             <div className="settings-grid">
               <label className="settings-field">
@@ -581,7 +578,7 @@ export default function ChatPage() {
             disabled={busy}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-            placeholder="发消息… / 切换工作模式"
+            placeholder="发消息，系统会自动判断是否需要查资料或调用工具"
             autoSize={{ minRows: 2, maxRows: 8 }}
           />
           <div className="composer-bar">
@@ -589,12 +586,8 @@ export default function ChatPage() {
               disabled={busy || uploadingDocs} onChange={e => { stageFiles(e.target.files); e.target.value = ""; }} />
             <Button size="small" type="text" icon={<PaperClipOutlined />} disabled={busy || uploadingDocs} onClick={() => fileInput.current?.click()}>资料</Button>
             <Tag className="chip-static">本地电脑</Tag>
-            <span className="composer-field">
-              <span className="composer-field-label">工作模式</span>
-              <Select aria-label="输入区工作模式" size="small" value={mode} onChange={v => setMode(v)} style={{ width: 128 }} options={MODES} />
-            </span>
             {docsIndexing && <Tag color="gold" icon={<LoadingOutlined />}>资料索引中</Tag>}
-            <span className="muted">按需确认 · 只读工具</span>
+            <span className="muted">自动判断 · 只读工具</span>
             <span className="composer-spacer" />
             <Popover
               open={modelMenuOpen}
@@ -612,7 +605,7 @@ export default function ChatPage() {
             </Popover>
             {busy
               ? <Button type="primary" danger icon={<StopOutlined />} onClick={() => controller.current?.abort()}>停止</Button>
-              : <Button type="primary" disabled={!input.trim() || !model || uploadingDocs || stagedFiles.length > 0 || (mode === "knowledge" && docsIndexing)} onClick={() => void send()}>发送</Button>}
+              : <Button type="primary" disabled={!input.trim() || !model || uploadingDocs || stagedFiles.length > 0 || docsIndexing} onClick={() => void send()}>发送</Button>}
           </div>
         </div>
       </div>
@@ -647,7 +640,7 @@ export default function ChatPage() {
       <div className="summary-block">
         <h3>当前对话</h3>
         <p className="summary-title">{activeTitle}</p>
-        <p className="summary-sub">{messages.length} 条消息 · {MODES.find(m => m.value === mode)?.label}</p>
+        <p className="summary-sub">{messages.length} 条消息 · 自动路由：{lastMode ? MODE_LABELS[lastMode] : "尚未判断"}</p>
         <p className="summary-sub">模型 {model || "—"}</p>
         <p className="summary-sub">资料 {attachedDocs.length ? attachedDocs.map(doc => doc.title).join("、") : "未附加（检索全部知识库）"}</p>
       </div>
