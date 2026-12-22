@@ -87,6 +87,11 @@ export async function deleteChat(id: string,deleteMemories=false): Promise<void>
 export async function listDocuments(): Promise<{ documents: DocumentMeta[] }> {
   return parseJson(await fetch("/api/documents"));
 }
+export async function uploadImage(file: File): Promise<import('./types').UploadedImage> {
+  const form = new FormData();
+  form.append("file", file);
+  return parseJson(await fetch("/api/images", { method: "POST", body: form }));
+}
 export async function uploadDocument(file: File): Promise<DocumentMeta> {
   const form = new FormData();
   form.append("file", file);

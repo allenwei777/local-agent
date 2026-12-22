@@ -6,13 +6,13 @@ import {
 } from "antd";
 import type { MenuProps } from "antd";
 import {
-  DeleteOutlined, EditOutlined, EllipsisOutlined, ExportOutlined, LoadingOutlined, PaperClipOutlined,
-  PlusOutlined, RightOutlined, SettingOutlined, StopOutlined,
+  CloseOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ExportOutlined, LoadingOutlined,
+  PaperClipOutlined, PictureOutlined, PlusOutlined, RightOutlined, SettingOutlined, StopOutlined,
 } from "@ant-design/icons";
-import { deleteChat, getChat, getModels, listChats, listDocuments, memoryApi, renameChat, uploadDocument, uploadDocuments } from "../api/client";
+import { deleteChat, getChat, getModels, listChats, listDocuments, memoryApi, renameChat, uploadDocument, uploadDocuments, uploadImage } from "../api/client";
 import { streamChat } from "../api/sse";
 import { discardRejectedTurn } from "../api/chatRecovery";
-import type { Conversation, DocumentMeta, MemoryProject, ModelList, SavedMessage } from "../api/types";
+import type { Conversation, DocumentMeta, MemoryProject, ModelList, SavedMessage, UploadedImage } from "../api/types";
 import { useSelectedProject } from "../store/selectedProject";
 import MessageBubble from "../components/MessageBubble";
 
@@ -23,6 +23,13 @@ const MODE_LABELS: Record<string, string> = {
   knowledge: "知识库问答",
   agent: "Agent 工具",
 };
+const CAP_LABELS: Record<string, string> = {
+  completion: "对话",
+  vision: "识图",
+  tools: "工具",
+  thinking: "思考",
+};
+const MAX_CHAT_IMAGES = 6;
 type Effort = "off" | "low" | "high" | "xhigh";
 const EFFORT_OPTIONS: { value: Effort; label: string }[] = [
   { value: "off", label: "关闭" },
@@ -61,6 +68,8 @@ export default function ChatPage() {
   const [mergeDocs, setMergeDocs] = useState(true);
   const [docTitle, setDocTitle] = useState("");
   const [uploadingDocs, setUploadingDocs] = useState(false);
+  const [attachedImages, setAttachedImages] = useState<UploadedImage[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(sessionStorage.getItem("local-agent-active"));
   const [models, setModels] = useState<ModelList | null>(null);
@@ -115,7 +124,10 @@ export default function ChatPage() {
   const pending = useRef(false);
   const end = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const docsIndexing = attachedDocs.some(doc => doc.status === "pending" || doc.status === "indexing");
+  const currentModelCapabilities = models?.available.find(m => m.name === model)?.capabilities ?? [];
+  const supportsVision = currentModelCapabilities.includes("vision");
 
   const refresh = useCallback(async () => {
     const result = await listChats();
@@ -153,6 +165,37 @@ export default function ChatPage() {
     if (list.length) { setStagedFiles(list); setMergeDocs(list.length > 1); }
   };
   const cancelStaged = () => { setStagedFiles([]); setDocTitle(""); };
+  const stageImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+    if (!supportsVision) {
+      setError("当前模型不支持图片识别，请切换到标注「识图」的模型（如 qwen4）。");
+      return;
+    }
+    const remaining = MAX_CHAT_IMAGES - attachedImages.length;
+    if (remaining <= 0) {
+      setError(`每条消息最多附带 ${MAX_CHAT_IMAGES} 张图片。`);
+      return;
+    }
+    setUploadingImage(true); setError("");
+    try {
+      const selected = Array.from(files);
+      const uploaded: UploadedImage[] = [];
+      for (const file of selected.slice(0, remaining)) {
+        uploaded.push(await uploadImage(file));
+      }
+      setAttachedImages(previous => {
+        const known = new Set(previous.map(img => img.image_id));
+        return [...previous, ...uploaded.filter(img => !known.has(img.image_id))];
+      });
+      if (selected.length > remaining) {
+        setError(`每条消息最多附带 ${MAX_CHAT_IMAGES} 张图片，已保留前 ${remaining} 张。`);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "图片上传失败");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
   const uploadStaged = async () => {
     if (!stagedFiles.length || uploadingDocs) return;
     setUploadingDocs(true); setError("");
@@ -184,14 +227,14 @@ export default function ChatPage() {
     setBusy(true); setError("");
     try {
       const result = await getChat(id);
-      setActive(id); setMessages(result.messages); setSteps([]); setAttachedDocs(result.conversation.documents ?? []); setStagedFiles([]);
+      setActive(id); setMessages(result.messages); setSteps([]); setAttachedDocs(result.conversation.documents ?? []); setStagedFiles([]); setAttachedImages([]);
     } catch (e) { setError(e instanceof Error ? e.message : "会话加载失败"); }
     finally { pending.current = false; setBusy(false); }
   };
   const doRemove = async (id: string) => {
     try {
       await deleteChat(id);
-      if (id === active) { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); }
+      if (id === active) { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); }
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "删除失败"); }
   };
@@ -223,8 +266,14 @@ export default function ChatPage() {
   });
 
   const send = async () => {
-    const text = input.trim();
-    if (!text || pending.current || !model) return;
+    const typed = input.trim();
+    const imagesToSend = attachedImages;
+    if ((!typed && !imagesToSend.length) || pending.current || !model) return;
+    if (imagesToSend.length && !supportsVision) {
+      setError("当前模型不支持图片识别，请切换到标注「识图」的模型（如 qwen4）或移除图片。");
+      return;
+    }
+    const text = typed || "请描述这张图片的内容。";
     if (stagedFiles.length) { setError("先上传或取消待上传的资料"); return; }
     if (docsIndexing) { setError("资料还在索引，完成后才能基于它提问。"); return; }
     pending.current = true;
@@ -235,8 +284,9 @@ export default function ChatPage() {
     const userId = -Date.now();
     const assistantId = userId - 1;
     setInput(""); setError(""); setBusy(true); setSteps([]);
+    setAttachedImages([]);
     setMessages(previous => [...previous,
-      { id: userId, role: "user", content: text, status: "complete" },
+      { id: userId, role: "user", content: text, status: "complete", image_ids: imagesToSend.map(img => img.image_id) },
       { id: assistantId, role: "assistant", content: "", thinking: "", status: "generating", model }]);
     const update = (fn: (message: SavedMessage) => SavedMessage) =>
       setMessages(previous => previous.map(m => m.id === assistantId ? fn(m) : m));
@@ -256,6 +306,7 @@ export default function ChatPage() {
         ...(repeatPenalty !== null ? { repeat_penalty: repeatPenalty } : {}),
         ...(seed !== null ? { seed } : {}),
         document_ids: attachedDocs.map(doc => doc.document_id),
+        ...(imagesToSend.length ? { image_ids: imagesToSend.map(img => img.image_id) } : {}),
       }, event => {
         if (event.type === "meta" && event.conversation_id) {
           accepted = true;
@@ -287,7 +338,8 @@ export default function ChatPage() {
         const detail = e instanceof Error ? e.message : "请求失败";
         setError(detail); update(m => ({ ...m, status: "error", error: detail }));
         if (!accepted) {
-          setInput(text);
+          setInput(typed);
+          setAttachedImages(imagesToSend);
           setMessages(previous => discardRejectedTurn(previous, userId, assistantId));
         }
       }
@@ -316,6 +368,7 @@ export default function ChatPage() {
   const maxOutputValue = maxOutput === null ? "auto" : String(maxOutput);
   const maxOutputLabel = MAX_OUTPUT_OPTIONS.find(item => item.value === maxOutputValue)?.label ?? maxOutputValue;
   const detailModel = models?.available.some(item => item.name === hoveredModel) ? hoveredModel : model;
+  const detailCapabilities = models?.available.find(item => item.name === detailModel)?.capabilities ?? [];
   const modelPicker = (
     <div className="model-picker">
       <div className="model-picker-list">
@@ -331,6 +384,9 @@ export default function ChatPage() {
       </div>
       <div className="model-picker-detail">
         <div className="model-picker-detail-title">{detailModel || "选择模型"}</div>
+        {detailCapabilities.length > 0 && <div className="model-picker-caps">
+          {detailCapabilities.map(cap => <span key={cap} className={`model-picker-cap${cap === "vision" ? " vision" : ""}`}>{CAP_LABELS[cap] ?? cap}</span>)}
+        </div>}
         <div className="model-picker-meta">当前选择：{model || "—"}{modelMenuOpen && detailModel && detailModel !== model ? "（悬停预览，点击左侧切换）" : ""}</div>
         <div className="model-picker-section">
           <div className="model-picker-row">
@@ -479,7 +535,7 @@ export default function ChatPage() {
       <header className="work-header">
         <Tooltip title="新开对话">
           <Button type="text" aria-label="新开对话" disabled={busy} icon={<PlusOutlined />}
-            onClick={() => { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setDocTitle(""); setError(""); }} />
+            onClick={() => { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); setDocTitle(""); setError(""); }} />
         </Tooltip>
         <div>
           <strong>{activeTitle}</strong>
@@ -552,6 +608,21 @@ export default function ChatPage() {
           </div>
         )}
 
+        {attachedImages.length > 0 && (
+          <div className="attached-images">
+            <span className="attached-label">本次图片</span>
+            {attachedImages.map(img => (
+              <div key={img.image_id} className="attached-image-item">
+                <img src={img.url} alt={img.filename} />
+                <span title={img.filename}>{img.filename}</span>
+                <Button size="small" type="text" aria-label={`移除${img.filename}`} icon={<CloseOutlined />}
+                  disabled={busy} onClick={() => setAttachedImages(previous => previous.filter(item => item.image_id !== img.image_id))} />
+              </div>
+            ))}
+            {!supportsVision && <span className="muted">当前模型不支持图片，请切换模型或移除</span>}
+          </div>
+        )}
+
         {attachedDocs.length > 0 && (
           <div className="attached-docs">
             <span className="attached-label">本次资料</span>
@@ -578,13 +649,19 @@ export default function ChatPage() {
             disabled={busy}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-            placeholder="发消息，系统会自动判断是否需要查资料或调用工具"
+            placeholder="发消息，可附带图片或资料；系统会自动判断是否需要查资料或调用工具"
             autoSize={{ minRows: 2, maxRows: 8 }}
           />
           <div className="composer-bar">
             <input ref={fileInput} className="visually-hidden" type="file" multiple accept=".md,.markdown,.txt"
               disabled={busy || uploadingDocs} onChange={e => { stageFiles(e.target.files); e.target.value = ""; }} />
             <Button size="small" type="text" icon={<PaperClipOutlined />} disabled={busy || uploadingDocs} onClick={() => fileInput.current?.click()}>资料</Button>
+            <input ref={imageInput} className="visually-hidden" type="file" multiple accept="image/png,image/jpeg,image/webp"
+              disabled={busy || uploadingImage || !supportsVision} onChange={e => { void stageImages(e.target.files); e.target.value = ""; }} />
+            <Button size="small" type="text" icon={<PictureOutlined />} loading={uploadingImage}
+              disabled={busy || uploadingImage || !supportsVision}
+              title={supportsVision ? "上传图片（PNG/JPEG/WebP，最多 6 张）" : "当前模型不支持图片识别"}
+              onClick={() => imageInput.current?.click()}>图片</Button>
             <Tag className="chip-static">本地电脑</Tag>
             {docsIndexing && <Tag color="gold" icon={<LoadingOutlined />}>资料索引中</Tag>}
             <span className="muted">自动判断 · 只读工具</span>
@@ -605,7 +682,7 @@ export default function ChatPage() {
             </Popover>
             {busy
               ? <Button type="primary" danger icon={<StopOutlined />} onClick={() => controller.current?.abort()}>停止</Button>
-              : <Button type="primary" disabled={!input.trim() || !model || uploadingDocs || stagedFiles.length > 0 || docsIndexing} onClick={() => void send()}>发送</Button>}
+              : <Button type="primary" disabled={(!input.trim() && attachedImages.length === 0) || !model || uploadingDocs || uploadingImage || stagedFiles.length > 0 || docsIndexing || (attachedImages.length > 0 && !supportsVision)} onClick={() => void send()}>发送</Button>}
           </div>
         </div>
       </div>
@@ -643,6 +720,7 @@ export default function ChatPage() {
         <p className="summary-sub">{messages.length} 条消息 · 自动路由：{lastMode ? MODE_LABELS[lastMode] : "尚未判断"}</p>
         <p className="summary-sub">模型 {model || "—"}</p>
         <p className="summary-sub">资料 {attachedDocs.length ? attachedDocs.map(doc => doc.title).join("、") : "未附加（检索全部知识库）"}</p>
+        <p className="summary-sub">图片 {attachedImages.length ? `${attachedImages.length} 张待发送` : "未附加"}</p>
       </div>
       <div className="summary-block">
         <h3>最近执行</h3>

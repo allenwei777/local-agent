@@ -13,13 +13,14 @@ from app.agent.executor import Executor
 from app.agent.toolbox import Tools
 from app.browser_bridge import EXTENSION_ORIGIN, BrowserBridge
 from app.config import Settings, get_settings
+from app.images import ImageStore
 from app.jobs import JobService
 from app.knowledge import KnowledgeService
 from app.ollama_client import OllamaChatModel, OllamaEmbeddingModel
 from app.precheck import make_router as make_precheck_router, precheck
 from app.precheck_rag import RuleIndex
 from app.precheck_workflow import Workflow, make_workflow_router
-from app.routes import browser, chats, documents, jobs, memory, models, rule_studio, terminal
+from app.routes import browser, chats, documents, images, jobs, memory, models, rule_studio, terminal
 from app.rule_studio_service import RuleStudioService
 from app.store.rule_studio import RuleStudioRepository
 from app.store.browser import BrowserPairingStore
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         browser_cleanup = asyncio.create_task(expire_browser_data())
         app.state.memories = MemoryRepository(conn)
         app.state.chat_repo = ChatRepository(conn)
+        app.state.chat_image_store = ImageStore(conn, config)
         app.state.chat_model = chat_model or OllamaChatModel(config)
         app.state.chat_lock = asyncio.Lock()
         app.state.active_conversation = None
@@ -140,6 +142,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
 
     app.include_router(models.router)
     app.include_router(chats.router)
+    app.include_router(images.router)
     app.include_router(documents.router)
     app.include_router(jobs.router)
     app.include_router(memory.router)

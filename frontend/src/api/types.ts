@@ -26,7 +26,7 @@ export interface StreamEvent {
 export interface ModelList {
   llm: string;
   embedding: string;
-  available: { name: string; size: number }[];
+  available: { name: string; size: number; capabilities?: string[] }[];
   status: "ready" | "unavailable";
   error?: string;
 }
@@ -53,6 +53,15 @@ export interface SavedMessage {
   run_id?: string;
   prompt_tokens?: number | null;
   completion_tokens?: number | null;
+  image_ids?: string[];
+}
+export interface UploadedImage {
+  image_id: string;
+  filename: string;
+  mime: string;
+  byte_size: number;
+  url: string;
+  created_at?: string;
 }
 export interface DocumentMeta {
   document_id: string;

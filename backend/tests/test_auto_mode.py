@@ -29,6 +29,8 @@ from app.main import create_app
         ("调用工具帮我查知识库", {"has_ready_documents": True}, "agent"),
         ("总结一下这份文档", {"requested": "chat", "has_ready_documents": True}, "chat"),
         ("你好", {"use_knowledge_base": True}, "knowledge"),
+        ("这张图里是什么", {"has_images": True, "has_scope_documents": True}, "chat"),
+        ("根据文档解释这张图", {"has_images": True, "has_ready_documents": True}, "knowledge"),
     ],
 )
 def test_route_mode(text, kwargs, expected):

@@ -13,6 +13,10 @@ class ChatMessage(BaseModel):
     content: str
     # Optional tool-call metadata, populated by the agent layer.
     tool_calls: list[dict] | None = None
+    # Base64 image payloads for vision models (Ollama message.images).
+    images: list[str] | None = None
+    # Stored image attachment ids; never serialized into model payloads.
+    image_ids: list[str] | None = Field(default=None, exclude=True)
 
 
 class Citation(BaseModel):
@@ -65,6 +69,7 @@ class ChatRequest(BaseModel):
     # Exact attachment scope for this conversation. None keeps the current
     # scope; an empty list clears it and falls back to all indexed documents.
     document_ids: list[str] | None = Field(default=None, max_length=500)
+    image_ids: list[str] | None = Field(default=None, max_length=6)
 
 
 class ChatStreamEvent(BaseModel):

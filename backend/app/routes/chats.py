@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.answer_review import exact_answer
 from app.auto_mode import needs_calculator, route_mode
+from app.images import MAX_IMAGES_PER_MESSAGE
 from app.chat_context import compose_chat, cost
 from app.ollama_client import ModelError
 from app.schemas import ChatRequest, ChatStreamEvent
@@ -222,6 +223,15 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             scope_documents = repo.document_ids(key)
         search_scope = scope_documents or None
         model = body.model or state.settings.llm_model
+        request_image_ids = list(dict.fromkeys(body.image_ids or []))
+        if len(request_image_ids) > MAX_IMAGES_PER_MESSAGE:
+            raise HTTPException(422, f"每条消息最多附带 {MAX_IMAGES_PER_MESSAGE} 张图片。")
+        image_payloads: list[str] = []
+        for image_id in request_image_ids:
+            try:
+                image_payloads.append(state.chat_image_store.read_base64(image_id))
+            except KeyError as exc:
+                raise HTTPException(404, "Image not found.") from exc
         requested_mode = body.mode
         ready_documents = sum(
             1 for doc in state.knowledge.repo.list_all() if doc.get("status") == "ready"
@@ -231,6 +241,7 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             requested=requested_mode,
             has_scope_documents=bool(scope_documents),
             has_ready_documents=ready_documents > 0,
+            has_images=bool(image_payloads),
             use_knowledge_base=body.use_knowledge_base,
         )
         auto_selected = requested_mode == "auto"
@@ -318,10 +329,15 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             memories = state.memories.recall(
                 text, project, body.exclude_memory_ids, min(1200, headroom)
             )
+        history = repo.history(key) if key else []
+        # Vision context: keep recent image-bearing turns in model history.
+        for item in history[-4:]:
+            if item.image_ids:
+                item.images = state.chat_image_store.base64_many(item.image_ids) or None
         try:
             messages = compose_chat(
                 grounded,
-                repo.history(key) if key else [],
+                history,
                 state.settings,
                 output_budget=output_budget,
                 reasoning=reasoning_on,
@@ -329,14 +345,27 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             )
         except ValueError as exc:
             raise HTTPException(413, str(exc)) from exc
+        if image_payloads:
+            for item in reversed(messages):
+                if item.role == "user":
+                    item.images = image_payloads
+                    break
         try:
-            await state.chat_model.validate_model(model)
+            capabilities = await state.chat_model.validate_model(model)
         except ModelError as exc:
             raise HTTPException(503, str(exc)) from exc
+        if (
+            image_payloads
+            and isinstance(capabilities, (list, tuple, set))
+            and "vision" not in capabilities
+        ):
+            raise HTTPException(
+                422, "当前模型不支持图片识别，请切换到支持视觉的模型（如 qwen4）。"
+            )
         if not key:
             key = repo.create_conversation(text[:60], document_ids=scope_documents or [])
             state.memories.bind(key, project)
-        message_id = repo.start_turn(key, text, model)
+        message_id = repo.start_turn(key, text, model, image_ids=request_image_ids)
         memory_ids = [m["memory_id"] for m in memories]
         memory_bytes = len(memory_context(memories).encode())
         with repo._conn:

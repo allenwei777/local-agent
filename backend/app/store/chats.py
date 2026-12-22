@@ -80,12 +80,20 @@ class ChatRepository:
         return unique
 
     def messages(self, key: str) -> list[dict]:
-        return [
-            {**dict(row), "memory_ids":json.loads(row['memory_ids'] or '[]'), "citations": json.loads(row["citations"] or "[]")}
-            for row in self._conn.execute(
-                "SELECT * FROM messages WHERE conversation_id = ? ORDER BY id", (key,)
-            )
-        ]
+        result = []
+        for row in self._conn.execute(
+            "SELECT * FROM messages WHERE conversation_id = ? ORDER BY id", (key,)
+        ):
+            data = dict(row)
+            try:
+                values = json.loads(data.get("image_ids") or "[]")
+            except (TypeError, ValueError):
+                values = []
+            data["image_ids"] = [item for item in values if isinstance(item, str)]
+            data["memory_ids"] = json.loads(row["memory_ids"] or "[]")
+            data["citations"] = json.loads(row["citations"] or "[]")
+            result.append(data)
+        return result
 
     def delete(self, key: str) -> None:
         with self._conn:
@@ -96,13 +104,16 @@ class ChatRepository:
             self._conn.execute("DELETE FROM runs WHERE conversation_id=?", (key,))
             self._conn.execute("DELETE FROM conversations WHERE conversation_id = ?", (key,))
 
-    def start_turn(self, key: str, text: str, model: str) -> int:
+    def start_turn(
+        self, key: str, text: str, model: str, image_ids: list[str] | None = None
+    ) -> int:
         timestamp = now()
+        stored_images = json.dumps(list(dict.fromkeys(image_ids or [])))
         with self._conn:
             self._conn.execute(
-                "INSERT INTO messages (conversation_id, role, content, created_at, status, model) "
-                "VALUES (?, 'user', ?, ?, 'complete', ?)",
-                (key, text, timestamp, model),
+                "INSERT INTO messages (conversation_id, role, content, created_at, status, model, image_ids) "
+                "VALUES (?, 'user', ?, ?, 'complete', ?, ?)",
+                (key, text, timestamp, model, stored_images),
             )
             cursor = self._conn.execute(
                 "INSERT INTO messages (conversation_id, role, content, created_at, status, model) "
@@ -153,7 +164,11 @@ class ChatRepository:
             ):
                 result.extend(
                     [
-                        ChatMessage(role="user", content=user["content"]),
+                        ChatMessage(
+                            role="user",
+                            content=user["content"],
+                            image_ids=user.get("image_ids") or None,
+                        ),
                         ChatMessage(role="assistant", content=assistant["content"]),
                     ]
                 )

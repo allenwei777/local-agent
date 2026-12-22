@@ -55,7 +55,7 @@ class OllamaChatModel:
         except (ValueError, KeyError, TypeError) as exc:
             raise ModelError("Invalid model list from Ollama.") from exc
 
-    async def validate_model(self, name: str) -> None:
+    async def validate_model(self, name: str) -> list[str]:
         models = await self.list_models()
         if name not in {m["name"] for m in models}:
             raise ModelError("Model is not installed locally. Select an installed model.")
@@ -75,6 +75,7 @@ class OllamaChatModel:
                     raise ModelError(
                         "Select a local chat model; cloud and embedding models are blocked."
                     )
+                return list(capabilities)
         except httpx.HTTPError as exc:
             raise ModelError("Could not verify the local model capabilities.") from exc
         except (ValueError, TypeError) as exc:

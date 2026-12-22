@@ -9,8 +9,15 @@ from app.rag.composer import SYSTEM_PROMPT
 from app.schemas import ChatMessage
 
 
+IMAGE_TOKEN_RESERVE = 1600
+
+
 def cost(text: str) -> int:
     return len(text.encode("utf-8")) + 32
+
+
+def message_cost(message: ChatMessage) -> int:
+    return cost(message.content) + IMAGE_TOKEN_RESERVE * len(message.images or [])
 
 
 def compose_chat(text: str, history: list[ChatMessage], settings: Settings, *, output_budget: int | None = None, reasoning: bool = False, memory: str = '') -> list[ChatMessage]:
@@ -24,7 +31,7 @@ def compose_chat(text: str, history: list[ChatMessage], settings: Settings, *, o
     selected: list[ChatMessage] = []
     for i in range(len(history) - 2, -1, -2):
         pair = history[i:i + 2]
-        required = sum(cost(m.content) for m in pair)
+        required = sum(message_cost(m) for m in pair)
         if required > remaining:
             break
         selected = pair + selected

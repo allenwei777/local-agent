@@ -130,6 +130,9 @@ pre { margin: 0; }
 .model-picker-detail { flex: 1; min-width: 0; padding: 4px 0 4px 12px; }
 .model-picker-detail-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
 .model-picker-meta { font-size: 11px; color: #999; margin-bottom: 10px; }
+.model-picker-caps { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.model-picker-cap { font-size: 10px; line-height: 1.6; padding: 0 5px; border-radius: 4px; background: #f0f3f9; color: #5c6b80; }
+.model-picker-cap.vision { background: #e8f4ff; color: #2373c9; }
 .model-picker-section { margin-top: 10px; }
 .model-picker-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #526169; margin-bottom: 5px; }
 .model-picker-value { color: #2d54d0; }
@@ -140,6 +143,11 @@ pre { margin: 0; }
 .model-picker-option:disabled { opacity: .45; cursor: not-allowed; }
 .composer-model { font-size: 12px; color: #888; }
 .chip-static.ant-tag { border: 0; background: #eef4ff; color: #3978e9; border-radius: 20px; margin: 0; }
+.attached-images { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #dfe6f2; border-radius: 10px; background: #f8faff; font-size: 12px; }
+.attached-image-item { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; }
+.attached-image-item img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; border: 1px solid #dbe2ee; }
+.attached-image-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #526169; }
+.message-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
 .attach-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; margin-bottom: 8px; border: 1px solid #d7deea; border-radius: 10px; background: #f7f9ff; font-size: 12px; }
 .attach-files { display: flex; flex-direction: column; min-width: 0; max-width: 320px; }
 .attach-files span { color: #79859a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

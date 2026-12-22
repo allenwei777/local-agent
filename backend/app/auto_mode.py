@@ -65,6 +65,7 @@ def route_mode(
     requested: str = "auto",
     has_scope_documents: bool = False,
     has_ready_documents: bool = False,
+    has_images: bool = False,
     use_knowledge_base: bool = False,
 ) -> str:
     """Return chat / knowledge / agent for one user turn."""
@@ -75,6 +76,10 @@ def route_mode(
     if needs_agent(text):
         return "agent"
     if is_smalltalk(text):
+        return "chat"
+    # Image questions are answered by the vision model unless the message
+    # also explicitly asks about documents.
+    if has_images and not needs_knowledge(text):
         return "chat"
     # A conversation with explicitly attached documents is a document Q&A
     # conversation unless the message clearly asks for a tool action.

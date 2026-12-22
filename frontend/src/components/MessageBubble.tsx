@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "antd";
+import { Button, Image as AntImage } from "antd";
 import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
@@ -33,6 +33,9 @@ export default function MessageBubble({ message }: { message: SavedMessage }) {
         onClick={() => void navigator.clipboard.writeText(message.content).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),1500);}).catch(()=>setCopied(false))}
       >{copied ? "已复制" : "复制"}</Button>
     </div>
+    {message.image_ids && message.image_ids.length > 0 && <div className="message-images">
+      {message.image_ids.map(id => <AntImage key={id} src={`/api/images/${id}`} alt="消息图片" width={150} style={{ borderRadius: 8, objectFit: "cover" }} />)}
+    </div>}
     {message.thinking&&<ThinkingBlock text={message.thinking} live={message.status==="generating"} />}
     {(message.content||!message.thinking)&&<ReactMarkdown skipHtml remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,maxExpand:1000}], [rehypeHighlight,{ignoreMissing:true}]]} components={{
       img:({alt})=><span>[图片未联网加载：{alt}]</span>,a:({children})=><span>{children}</span>,

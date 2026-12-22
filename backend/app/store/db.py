@@ -38,6 +38,14 @@ CREATE TABLE IF NOT EXISTS conversations (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS images (
+    image_id TEXT PRIMARY KEY,
+    filename TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    byte_size INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     conversation_id TEXT NOT NULL,
@@ -92,6 +100,7 @@ def get_connection(settings: Settings) -> sqlite3.Connection:
             "thinking": "TEXT NOT NULL DEFAULT ''",
             "prompt_tokens": "INTEGER",
             "completion_tokens": "INTEGER",
+            "image_ids": "TEXT NOT NULL DEFAULT '[]'",
         },
     }.items():
         columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
