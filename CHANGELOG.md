@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Documentation and packaging
+- Restyled the GitHub README to match the GitHub Pages visual system: theme-aware SVG hero
+  banner, dark status/nav pills, GitHub alert callout, split capability tables, numbered section
+  eyebrows, and a centered footer.
 - Added an English UI preview image for the English site and `README.en.md`; the homepage now
   swaps its preview image with the selected site language.
 - Added dark/light theme switching and Chinese/English switching to both GitHub Pages pages,

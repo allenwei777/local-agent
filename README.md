@@ -1,35 +1,33 @@
 <div align="center">
 
-<img src="docs/assets/wordmark.svg" width="390" alt="local-agent" />
-
-<p><strong>本地优先、运行时无需云 API 的开源 Agent 工作台</strong></p>
-
-<p>聊天 · Markdown 知识库 · 带来源回答 · 受控工具执行<br />全部运行在自己的电脑上。</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-hero-light.svg" />
+  <img src="docs/assets/readme-hero-light.svg" width="860" alt="local-agent — 本地优先的开源 RAG + Agent 工作台" />
+</picture>
 
 <p>
-  <a href="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml"><img src="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml/badge.svg" height="22" alt="CI" /></a>
-  <a href="https://github.com/allenwei777/local-agent/releases/latest"><img src="https://img.shields.io/github/v/release/allenwei777/local-agent?include_prereleases&amp;label=release" height="22" alt="Latest release" /></a>
-  <img src="docs/assets/badge-alpha.svg" height="22" alt="Developer Alpha" />
-  <img src="docs/assets/badge-license.svg" height="22" alt="MIT License" />
-  <img src="docs/assets/badge-local.svg" height="22" alt="Local-first" />
+  <a href="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/allenwei777/local-agent/ci.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=101010&amp;color=00d992" height="24" alt="CI" /></a>
+  <a href="https://github.com/allenwei777/local-agent/releases/latest"><img src="https://img.shields.io/github/v/release/allenwei777/local-agent?include_prereleases&amp;label=release&amp;style=flat-square&amp;labelColor=101010&amp;color=00d992" height="24" alt="Latest release" /></a>
+  <img src="docs/assets/badge-alpha.svg" height="24" alt="Developer Alpha" />
+  <img src="docs/assets/badge-license.svg" height="24" alt="MIT License" />
+  <img src="docs/assets/badge-local.svg" height="24" alt="Local-first" />
 </p>
 
 <p>
-  <a href="#快速开始"><kbd>快速开始</kbd></a>
-  &nbsp;
-  <a href="#能力"><kbd>能力</kbd></a>
-  &nbsp;
-  <a href="#架构"><kbd>架构</kbd></a>
-  &nbsp;
-  <a href="https://allenwei777.github.io/local-agent/"><kbd>官网</kbd></a>
-  &nbsp;
-  <a href="README.en.md"><kbd>English</kbd></a>
-  &nbsp;
-  <a href="README.html"><kbd>HTML 阅读版</kbd></a>
+  <a href="#快速开始"><img src="docs/assets/readme-nav-quickstart.svg" height="28" alt="快速开始" /></a>&nbsp;
+  <a href="#能力"><img src="docs/assets/readme-nav-features.svg" height="28" alt="能力" /></a>&nbsp;
+  <a href="#架构"><img src="docs/assets/readme-nav-architecture.svg" height="28" alt="架构" /></a>&nbsp;
+  <a href="#技术栈"><img src="docs/assets/readme-nav-stack.svg" height="28" alt="技术栈" /></a>&nbsp;
+  <a href="https://allenwei777.github.io/local-agent/"><img src="docs/assets/readme-nav-website.svg" height="28" alt="官网" /></a>&nbsp;
+  <a href="README.en.md"><img src="docs/assets/readme-nav-english.svg" height="28" alt="English" /></a>
 </p>
+
+<p><sub>聊天 · Markdown 知识库 · 带来源回答 · 受控工具执行 — 全部运行在自己的电脑上，运行时无需云 API。</sub></p>
 
 </div>
 
+> [!WARNING]
 > **开发者 Alpha**：当前优先打磨本地聊天、资料知识库与可追溯引用。
 > AI 终端、浏览器读取、材料预审与规则工作台为实验功能；现有测试不等于所有自然语言命令可靠或安全。
 > 核心发布门槛见 [Alpha→Beta 质量计划](docs/alpha-beta-quality.md)。
@@ -37,34 +35,46 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/assets/preview-home.png" width="720" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" />
+  <a href="https://allenwei777.github.io/local-agent/"><img src="docs/assets/preview-home.png" width="760" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" /></a>
 </p>
 
-<p align="center">新对话首页：快速问答 / 文档问答 / 识图问答 / 代码助手 / 深度分析 / 计算工具；本地运行、自动判断资料检索与工具调用。</p>
+<p align="center"><sub>新对话首页：快速问答 / 文档问答 / 识图问答 / 代码助手 / 深度分析 / 计算工具<br />本地运行、自动判断资料检索与工具调用 · <a href="https://allenwei777.github.io/local-agent/">官网 ↗</a> · <a href="https://allenwei777.github.io/local-agent/stack.html">技术栈全链路 ↗</a></sub></p>
+
+<p><sub><strong>01 · WHY</strong></sub></p>
 
 ## 为什么
 
-模型推理、会话、知识库和工具执行都在本机完成。回答附可回跳的来源，
-执行记录与模型解释分开；没有云 API、遥测或贡献率采集。
+- **本地优先**：模型推理、会话、知识库和工具执行都在本机完成，没有云 API、遥测或贡献率采集。
+- **可追溯**：回答附可回跳的来源；执行记录与模型解释分开。
+- **单机开发者工具**：首版面向单人单机开发者，不是多租户企业生产服务。
 
-首版面向单人单机开发者，不是多租户企业生产服务。
+<p><sub><strong>02 · CAPABILITIES</strong></sub></p>
 
 ## 能力
 
-| 模块 | 能力 | 状&nbsp;态 |
-| --- | --- | --- |
-| 对话 | 本地模型、流式回答（含思考过程）、停止生成、SQLite 会话恢复；识图模型可上传图片问答（PNG/JPEG/WebP，单张 ≤8MB，每条最多 6 张） | 可&nbsp;用 |
-| 知识库 | Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/常见代码文件/XLSX/DOCX/PPTX/PDF 导入（默认 32MB/文件，多文件合并成书；PDF/Office 仅提取文本，无 OCR）、结构切片、断点续跑索引、分页预览、引用回跳 | 可&nbsp;用 |
-| 引用问答 | LanceDB 向量 + SQLite FTS5 中文二元词召回，RRF 融合；引用随历史保存 | 可&nbsp;用 |
-| 自动路由 | 默认 `auto` 按意图自动选择自由对话 / 知识库问答 / 只读工具；不额外调用模型分类，API 可显式指定模式 | 可&nbsp;用 |
-| 项目记忆 | 项目边界、人工确认、版本替代、最多 6 条/次召回 | 可&nbsp;用 |
-| Agent | 知识搜索、文档读取、受控算术；执行事件持久化 | 可&nbsp;用 |
-| 任务中心 | 持久队列、取消、显式重试、重启恢复 | 可&nbsp;用 |
-| 体验 | 模型弹层（思考强度/输出上限/预设/采样参数）、问题目录、上下文用量、Markdown 导出、公式/表格/代码高亮、可拖拽调宽侧栏 | 可&nbsp;用 |
-| AI 终端 | 自然语言生成命令、副作用检查、`y`/`n` 确认、会话转录 | 实&nbsp;验 |
-| 浏览器读取 | 只读扩展、一次配对、后台重连、按站点授权 | 实&nbsp;验 |
-| 材料预审 | 四步工作流、规则原文引用、断点续跑、人工确认 | 实&nbsp;验 |
-| 规则工作台 | PRD 拆规则、人工修订、确认版本、按版本检查必填性 | 实&nbsp;验 |
+### 核心模块（可用）
+
+| 模块 | 能力 |
+| --- | --- |
+| 对话 | 本地模型、流式回答（含思考过程）、停止生成、SQLite 会话恢复；识图模型可上传图片问答（PNG/JPEG/WebP，单张 ≤8MB，每条最多 6 张） |
+| 知识库 | Markdown / TXT / JSON / JSONL / CSV / TSV / YAML / XML / HTML / 常见代码文件 / XLSX / DOCX / PPTX / PDF 导入（默认 32MB / 文件，多文件合并成书；PDF / Office 仅提取文本，无 OCR）、结构切片、断点续跑索引、分页预览、引用回跳 |
+| 引用问答 | LanceDB 向量 + SQLite FTS5 中文二元词召回，RRF 融合；引用随历史保存 |
+| 自动路由 | 默认 `auto` 按意图自动选择自由对话 / 知识库问答 / 只读工具；不额外调用模型分类，API 可显式指定模式 |
+| 项目记忆 | 项目边界、人工确认、版本替代、最多 6 条 / 次召回 |
+| Agent | 知识搜索、文档读取、受控算术；执行事件持久化 |
+| 任务中心 | 持久队列、取消、显式重试、重启恢复 |
+| 体验 | 模型弹层（思考强度 / 输出上限 / 预设 / 采样参数）、问题目录、上下文用量、Markdown 导出、公式 / 表格 / 代码高亮、可拖拽调宽侧栏 |
+
+### 实验功能
+
+| 模块 | 能力 |
+| --- | --- |
+| AI 终端 | 自然语言生成命令、副作用检查、`y` / `n` 确认、会话转录 |
+| 浏览器读取 | 只读扩展、一次配对、后台重连、按站点授权 |
+| 材料预审 | 四步工作流、规则原文引用、断点续跑、人工确认 |
+| 规则工作台 | PRD 拆规则、人工修订、确认版本、按版本检查必填性 |
+
+<p><sub><strong>03 · QUICKSTART</strong></sub></p>
 
 ## 快速开始
 
@@ -106,6 +116,8 @@ bash scripts/start.sh
 
 > 聊天/任务中心的工具只读；需要 shell 时使用单独确认的 AI 终端。
 
+<p><sub><strong>04 · ARCHITECTURE</strong></sub></p>
+
 ## 架构
 
 | 层 | 实现 |
@@ -116,6 +128,8 @@ bash scripts/start.sh
 | 文档解析 | 本地文本提取：文本/代码/结构化文件、XLSX/DOCX/PPTX/PDF（仅文本，无 OCR） |
 | 业务数据 | SQLite：会话、图片元数据、文档、片段、任务队列、运行事件、项目与记忆；预审工作流与规则工作台使用独立 SQLite 文件 |
 | 检索副本 | LanceDB dense vectors + SQLite FTS5 |
+
+<p><sub><strong>05 · TECH STACK</strong></sub></p>
 
 ## 技术栈
 
@@ -131,6 +145,8 @@ bash scripts/start.sh
 
 完整链路（模型结构、量化、MLX、流式 PLE、MTP、看门狗脚本与本机实测）见
 [官网技术栈页](https://allenwei777.github.io/local-agent/stack.html)。上述守护脚本为本机参考配置，不在仓库内分发。
+
+<p><sub><strong>06 · DEEP DIVE</strong></sub></p>
 
 ## 深入
 
@@ -243,6 +259,8 @@ bash scripts/start.sh
 
 </details>
 
+<p><sub><strong>07 · VERIFY</strong></sub></p>
+
 ## 验证
 
 ```bash
@@ -261,6 +279,8 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts
 真实本地测试另有 `scripts/smoke-local.py`，不能把 mock 测试当成真实推理。
 仓库源检查：`python scripts/check-public.py`，只是辅助检查，不是完整秘密扫描。
 
+<p><sub><strong>08 · BOUNDARIES</strong></sub></p>
+
 ## 边界
 
 - 首版不支持 OCR/扫描件识别、联网搜索、企业连接器、多人登录，不宣称十几万字能一次性装进上下文。PDF/DOCX/PPTX/XLSX 只提取文本，不解析内嵌图片或图表；图片问答依赖标注「识图」的本地模型。
@@ -269,6 +289,8 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts
 - 材料预审是合成规则的实验工作流；规则工作台只判断必填性，不校验格式、长度或真假。
 - 项目记忆只召回已生效且在预算内的条目；图片附件与模型输出不作为知识库证据。
 - 单后端 worker，无企业认证/审计/高可用，不对公网开放；物理断网、长期压力与完整安全审计未认证。
+
+<p><sub><strong>09 · DOCS</strong></sub></p>
 
 ## 文档
 
@@ -286,8 +308,18 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts
 
 更多入口：[文档导航](docs/README.md)、[演进历史](docs/evolution.md)、[问题与决策记录](docs/problem-log.md)。
 
+<p><sub><strong>10 · OPEN SOURCE</strong></sub></p>
+
 ## 开源
 
 源码 [MIT](LICENSE)，模型许可见 [models.md](docs/models.md)，依赖许可见
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。权重、私有资料、`.env`、运行数据库和缓存不提交。
 贡献规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+
+---
+
+<div align="center">
+  <sub><strong>local-agent</strong> · MIT License · Developer Alpha · Local-first</sub><br />
+  <sub><a href="https://allenwei777.github.io/local-agent/">官网</a> · <a href="https://allenwei777.github.io/local-agent/stack.html">技术栈全链路</a> · <a href="README.en.md">English</a> · <a href="README.html">HTML 阅读版</a> · <a href="CONTRIBUTING.md">贡献指南</a> · <a href="THIRD_PARTY_NOTICES.md">第三方许可</a></sub>
+</div>
