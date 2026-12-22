@@ -62,7 +62,7 @@ class ChatRequest(BaseModel):
 
 
 class ChatStreamEvent(BaseModel):
-    type: Literal["meta", "token", "citation", "step", "done", "error"]
+    type: Literal["meta", "thinking", "token", "citation", "step", "done", "error"]
     run_id: str | None = None
     event: dict | None = None
     conversation_id: str | None = None

@@ -102,6 +102,64 @@ class OllamaChatModel:
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise ModelError("Local tool-calling request failed") from exc
 
+    async def astream_events(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        model: str,
+        num_ctx: int | None = None,
+        temperature: float | None = None,
+        reasoning: bool = False,
+        num_predict: int | None = None,
+    ) -> AsyncIterator[tuple[str, str]]:
+        """Yield ("thinking", text) and ("token", text) chunks as they arrive."""
+        payload = {
+            "model": model,
+            "messages": [m.model_dump(exclude_none=True) for m in messages],
+            "stream": True,
+            "think": reasoning,
+            "options": {
+                "num_ctx": num_ctx or self._settings.num_ctx,
+                "num_predict": num_predict or self._settings.num_predict,
+                **({"temperature": temperature} if temperature is not None else {}),
+            },
+        }
+        try:
+            async with self._client() as client:
+                async with client.stream("POST", "/api/chat", json=payload) as response:
+                    response.raise_for_status()
+                    completed = False
+                    async for line in response.aiter_lines():
+                        if not line.strip():
+                            continue
+                        data = json.loads(line)
+                        if data.get("error"):
+                            raise ModelError("Local model failed during generation.")
+                        message = data.get("message") or {}
+                        thinking = message.get("thinking") or ""
+                        if thinking:
+                            yield "thinking", thinking
+                        text = message.get("content") or ""
+                        if text:
+                            yield "token", text
+                        if data.get("done"):
+                            if data.get("done_reason") == "length":
+                                raise ModelError("回答达到生成预算上限，请缩小问题范围或增加生成预算。")
+                            completed = True
+                            break
+                    if not completed:
+                        raise ModelError("Model stream ended before completion. Please retry.")
+        except httpx.TimeoutException as exc:
+            raise ModelError(
+                "Local model timed out. Try a shorter prompt or smaller model."
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise ModelError(
+                "Local model request failed. Check Ollama and the installed model."
+            ) from exc
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ModelError("Invalid response from the local model.") from exc
+
     async def achat(
         self,
         messages: Sequence[ChatMessage],
@@ -113,11 +171,24 @@ class OllamaChatModel:
         reasoning: bool = False,
         num_predict: int | None = None,
     ) -> AsyncIterator[str]:
+        """Yield answer content only; thinking is exposed through astream_events."""
+        if stream:
+            async for kind, text in self.astream_events(
+                messages,
+                model=model,
+                num_ctx=num_ctx,
+                temperature=temperature,
+                reasoning=reasoning,
+                num_predict=num_predict,
+            ):
+                if kind == "token":
+                    yield text
+            return
         payload = {
             "model": model,
             "messages": [m.model_dump(exclude_none=True) for m in messages],
-            "stream": stream,
-            "think": reasoning,  # Thinking is consumed privately; only final content is streamed.
+            "stream": False,
+            "think": reasoning,
             "options": {
                 "num_ctx": num_ctx or self._settings.num_ctx,
                 "num_predict": num_predict or self._settings.num_predict,
@@ -126,33 +197,12 @@ class OllamaChatModel:
         }
         try:
             async with self._client() as client:
-                if not stream:
-                    response = await client.post("/api/chat", json=payload)
-                    response.raise_for_status()
-                    data = response.json()
-                    if data.get("error"):
-                        raise ModelError("Local model rejected the request.")
-                    yield data["message"]["content"]
-                    return
-                async with client.stream("POST", "/api/chat", json=payload) as response:
-                    response.raise_for_status()
-                    completed = False
-                    async for line in response.aiter_lines():
-                        if not line.strip():
-                            continue
-                        data = json.loads(line)
-                        if data.get("error"):
-                            raise ModelError("Local model failed during generation.")
-                        text = data.get("message", {}).get("content", "")
-                        if text:
-                            yield text
-                        if data.get("done"):
-                            if data.get("done_reason") == "length":
-                                raise ModelError("回答达到生成预算上限，请缩小问题范围或增加生成预算。")
-                            completed = True
-                            break
-                    if not completed:
-                        raise ModelError("Model stream ended before completion. Please retry.")
+                response = await client.post("/api/chat", json=payload)
+                response.raise_for_status()
+                data = response.json()
+                if data.get("error"):
+                    raise ModelError("Local model rejected the request.")
+                yield data["message"]["content"]
         except httpx.TimeoutException as exc:
             raise ModelError(
                 "Local model timed out. Try a shorter prompt or smaller model."

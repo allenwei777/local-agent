@@ -18,6 +18,19 @@ from app.store.memories import memory_context
 router = APIRouter(prefix="/api/chats", tags=["chats"])
 log = logging.getLogger(__name__)
 
+# Qwen4 reasons in internal thinking tokens that share the output budget with the
+# final answer; give it a much larger budget while keeping legacy models bounded.
+LONG_OUTPUT_TAGS = ("qwen4",)
+
+
+def output_budget_for(settings, model: str, reasoning: bool) -> int:
+    """Generation token budget (thinking + answer) for one request."""
+    cap = max(128, settings.num_ctx // 2)
+    if any(tag in (model or "").lower() for tag in LONG_OUTPUT_TAGS):
+        wanted = min(32768, cap) if reasoning else min(max(settings.num_predict, 16384), cap)
+        return wanted
+    return min(4096 if reasoning else settings.num_predict, cap)
+
 
 @router.get("")
 async def list_chats(request: Request) -> dict:
@@ -49,12 +62,12 @@ async def get_chat(key: str, request: Request) -> dict:
 
 
 @router.get("/{key}/context")
-async def chat_context_usage(key: str, request: Request, reasoning: bool = False):
+async def chat_context_usage(key: str, request: Request, reasoning: bool = False, model: str | None = None):
     state = request.app.state
     if not state.chat_repo.get(key):
         raise HTTPException(404, "Conversation not found")
     history = state.chat_repo.history(key)
-    output = min(4096, state.settings.num_ctx // 2) if reasoning else state.settings.num_predict
+    output = output_budget_for(state.settings, model or state.settings.llm_model, reasoning)
     latest = state.chat_repo.messages(key)
     memory_ids = latest[-1].get("memory_ids", []) if latest else []
     retained = []
@@ -164,9 +177,7 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             raise HTTPException(
                 422, "深度思考暂支持自由对话与知识库问答，Agent 模式请使用快速模式。"
             )
-        output_budget = (
-            min(4096, state.settings.num_ctx // 2) if body.reasoning else state.settings.num_predict
-        )
+        output_budget = output_budget_for(state.settings, model, body.reasoning)
         citations = []
         grounded = text
         if body.use_knowledge_base or body.mode == "knowledge":
@@ -274,6 +285,7 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
 
     async def generate():
         pieces: list[str] = []
+        thinking_pieces: list[str] = []
         status = "interrupted"
         error = None
         try:
@@ -307,7 +319,21 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
 
                 async def answer_stream():
                     if exact is not None:
-                        yield exact
+                        yield "token", exact
+                        return
+                    emitter = getattr(state.chat_model, "astream_events", None)
+                    if emitter is not None:
+                        async with aclosing(
+                            emitter(
+                                messages,
+                                model=model,
+                                temperature=body.temperature,
+                                reasoning=body.reasoning,
+                                num_predict=output_budget,
+                            )
+                        ) as source:
+                            async for kind, text_piece in source:
+                                yield kind, text_piece
                     else:
                         async with aclosing(
                             state.chat_model.achat(
@@ -322,16 +348,20 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
                             )
                         ) as source:
                             async for token in source:
-                                yield token
+                                yield "token", token
 
                 async with aclosing(answer_stream()) as stream:
-                    async for token in stream:
+                    async for kind, piece in stream:
                         if await request.is_disconnected():
                             return
-                        pieces.append(token)
-                        yield event("token", content=token)
+                        if kind == "thinking":
+                            thinking_pieces.append(piece)
+                            yield event("thinking", content=piece)
+                        else:
+                            pieces.append(piece)
+                            yield event("token", content=piece)
             status = "complete"
-            repo.finish(message_id, "".join(pieces), status)
+            repo.finish(message_id, "".join(pieces), status, thinking="".join(thinking_pieces))
             if status == "complete" and run_id:
                 state.runs.finish(run_id, status)
             yield event("done", message_id=message_id)
@@ -339,17 +369,17 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             raise
         except ModelError as exc:
             status, error = "error", str(exc)
-            repo.finish(message_id, "".join(pieces), status, error)
+            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
             yield event("error", error=error)
         except Exception:
             # Do not log prompts, paths, model response bodies or documents.
             log.error("chat_generation_failed")
             status, error = "error", "Generation failed. Check the local service and retry."
-            repo.finish(message_id, "".join(pieces), status, error)
+            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
             yield event("error", error=error)
         finally:
             try:
-                repo.finish(message_id, "".join(pieces), status, error)
+                repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
                 if run_id:
                     state.runs.finish(run_id, status)
             finally:

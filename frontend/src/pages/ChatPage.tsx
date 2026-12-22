@@ -54,12 +54,12 @@ export default function ChatPage() {
   useEffect(() => {
     let cancelled = false;
     setUsage(null);
-    if (active) void fetch(`/api/chats/${active}/context?reasoning=${reasoning}`)
+    if (active) void fetch(`/api/chats/${active}/context?reasoning=${reasoning}&model=${encodeURIComponent(model)}`)
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then(v => { if (!cancelled) setUsage(v); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [active, reasoning, messages]);
+  }, [active, reasoning, messages, model]);
 
   const [temperature, setTemperature] = useState(0.3);
   const [steps, setSteps] = useState<{ seq: number; kind: string; data: Record<string, unknown> }[]>([]);
@@ -192,7 +192,7 @@ export default function ChatPage() {
     setInput(""); setError(""); setBusy(true); setSteps([]);
     setMessages(previous => [...previous,
       { id: userId, role: "user", content: text, status: "complete" },
-      { id: assistantId, role: "assistant", content: "", status: "generating", model }]);
+      { id: assistantId, role: "assistant", content: "", thinking: "", status: "generating", model }]);
     const update = (fn: (message: SavedMessage) => SavedMessage) =>
       setMessages(previous => previous.map(m => m.id === assistantId ? fn(m) : m));
     try {
@@ -204,6 +204,8 @@ export default function ChatPage() {
         } else if (event.type === "step" && event.event) {
           const step = event.event;
           setSteps(previous => [...previous, step]);
+        } else if (event.type === "thinking") {
+          update(m => ({ ...m, thinking: (m.thinking ?? "") + (event.content ?? "") }));
         } else if (event.type === "token") {
           update(m => ({ ...m, content: m.content + (event.content ?? "") }));
         } else if (event.type === "citation") {

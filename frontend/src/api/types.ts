@@ -8,7 +8,7 @@ export interface Citation {
   snippet: string;
 }
 export interface StreamEvent {
-  type: "meta" | "token" | "citation" | "step" | "done" | "error";
+  type: "meta" | "thinking" | "token" | "citation" | "step" | "done" | "error";
   run_id?: string;
   event?: { seq: number; kind: string; data: Record<string,unknown> };
   conversation_id?: string;
@@ -39,6 +39,7 @@ export interface SavedMessage {
   id: number;
   role: "user" | "assistant";
   content: string;
+  thinking?: string;
   status: string;
   model?: string;
   error?: string;

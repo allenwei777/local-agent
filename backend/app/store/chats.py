@@ -115,12 +115,25 @@ class ChatRepository:
             )
         return int(cursor.lastrowid)
 
-    def finish(self, message_id: int, text: str, status: str, error: str | None = None) -> None:
+    def finish(
+        self,
+        message_id: int,
+        text: str,
+        status: str,
+        error: str | None = None,
+        thinking: str | None = None,
+    ) -> None:
         with self._conn:
-            self._conn.execute(
-                "UPDATE messages SET content = ?, status = ?, error = ? WHERE id = ?",
-                (text, status, error, message_id),
-            )
+            if thinking is None:
+                self._conn.execute(
+                    "UPDATE messages SET content = ?, status = ?, error = ? WHERE id = ?",
+                    (text, status, error, message_id),
+                )
+            else:
+                self._conn.execute(
+                    "UPDATE messages SET content = ?, status = ?, error = ?, thinking = ? WHERE id = ?",
+                    (text, status, error, thinking, message_id),
+                )
 
     def history(self, key: str) -> list[ChatMessage]:
         # Only completed user/assistant pairs enter future prompts. A failed or

@@ -14,7 +14,7 @@ export async function consumeSSE(
       .map(line => line.slice(5).trimStart()).join("\n");
     if (!data) return;
     const event = JSON.parse(data) as StreamEvent;
-    if (!["meta", "token", "citation", "step", "error", "done"].includes(event.type)) {
+    if (!["meta", "thinking", "token", "citation", "step", "error", "done"].includes(event.type)) {
       throw new Error("Invalid stream event.");
     }
     terminal ||= event.type === "done" || event.type === "error";

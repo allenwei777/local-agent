@@ -87,7 +87,10 @@ def get_connection(settings: Settings) -> sqlite3.Connection:
             "end_line": "INTEGER DEFAULT 1",
             "segment_id": "TEXT",
         },
-        "messages": {"citations": "TEXT NOT NULL DEFAULT '[]'"},
+        "messages": {
+            "citations": "TEXT NOT NULL DEFAULT '[]'",
+            "thinking": "TEXT NOT NULL DEFAULT ''",
+        },
     }.items():
         columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
         for name, declaration in additions.items():

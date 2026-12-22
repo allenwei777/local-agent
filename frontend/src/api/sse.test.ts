@@ -48,4 +48,10 @@ describe("SSE reader", () => {
   it("handles terminal frame without trailing newline", async () => {
     await consumeSSE(stream('data: {"type":"done"}'), () => undefined);
   });
+  it("accepts thinking events before tokens", async () => {
+    const seen: StreamEvent[] = [];
+    await consumeSSE(stream('data: {"type":"thinking","content":"想"}\n\ndata: {"type":"token","content":"答"}\n\ndata: {"type":"done"}\n\n'), e => seen.push(e));
+    expect(seen.map(e => e.type)).toEqual(["thinking", "token", "done"]);
+    expect(seen[0].content).toBe("想");
+  });
 });

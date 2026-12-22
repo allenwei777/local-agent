@@ -74,3 +74,17 @@ async def test_local_chat_allowed():
             return httpx.Response(200, json={"models": [{"name": "local"}]})
         return httpx.Response(200, json={"capabilities": ["completion", "tools"]})
     await OllamaChatModel(settings(), httpx.MockTransport(handler)).validate_model("local")
+
+
+@pytest.mark.asyncio
+async def test_stream_events_exposes_thinking_and_tokens():
+    def handler(request):
+        return httpx.Response(
+            200,
+            text='{"message":{"thinking":"先想一想","content":""}}\n'
+                 '{"message":{"thinking":"","content":"答案"},"done":true,"done_reason":"stop"}\n',
+        )
+
+    model = OllamaChatModel(settings(), httpx.MockTransport(handler))
+    events = [item async for item in model.astream_events([ChatMessage(role="user", content="问")], model="local", reasoning=True)]
+    assert events == [("thinking", "先想一想"), ("token", "答案")]

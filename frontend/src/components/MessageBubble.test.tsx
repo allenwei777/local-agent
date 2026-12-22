@@ -21,4 +21,9 @@ describe("offline Markdown rendering",()=>{
   it("does not turn model hyperlinks into navigation",()=>{
     expect(render('[outside](https://example.com)')).not.toContain('href="https://');
   });
+  it("renders saved thinking text in a collapsible block",()=>{
+    const html=renderToStaticMarkup(<MessageBubble message={{id:2,role:"assistant",content:"答案",thinking:"先算一下",status:"complete"}} />);
+    expect(html).toContain("思考过程 · 4 字");
+    expect(html).toContain("先算一下");
+  });
 });

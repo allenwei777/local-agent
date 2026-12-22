@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     backend_port: int = Field(default=8000, ge=1024, le=65535)
     frontend_port: int = Field(default=5173, ge=1024, le=65535)
     num_ctx: int = Field(default=8192, ge=2048, le=131072)
-    num_predict: int = Field(default=1024, ge=128, le=8192)
+    num_predict: int = Field(default=1024, ge=128, le=65536)
     model_timeout_seconds: float = Field(default=180, ge=1, le=1800)
     data_dir: Path = Path("data")
     db_path: Path = Path("data/studio.db")

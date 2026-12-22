@@ -97,6 +97,9 @@ pre { margin: 0; }
 .bubble th, .bubble td { border: 1px solid #d7deea; padding: 6px 10px; }
 .bubble pre { overflow-x: auto; background: #f2f4f7; padding: 12px; border-radius: 6px; }
 .message-label { font-size: 11px; color: #999; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.thinking-box { margin: 0 0 8px; padding: 6px 10px; border-left: 2px solid #d9e2f2; background: #fafbfe; border-radius: 0 6px 6px 0; font-size: 12px; }
+.thinking-box summary { cursor: pointer; color: #6b7a90; user-select: none; }
+.thinking-body { margin-top: 6px; max-height: 260px; overflow: auto; white-space: pre-wrap; color: #7a8799; line-height: 1.6; }
 .katex-display { overflow-x: auto; }
 .md-body p { line-height: 1.7; }
 .run-steps { flex-shrink: 0; margin: 0 22px; }

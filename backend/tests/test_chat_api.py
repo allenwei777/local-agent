@@ -144,3 +144,31 @@ async def test_cancel_closes_generator_and_persists_partial(setup):
         saved = app.state.chat_repo.messages(meta["conversation_id"])[1]
         assert saved["status"] == "interrupted" and saved["content"] == "partial"
         assert closed and not app.state.chat_lock.locked()
+
+
+class EventFakeModel(FakeModel):
+    async def astream_events(self, messages, **kwargs):
+        self.calls.append((messages, kwargs))
+        yield "thinking", "先想一想"
+        yield "token", "答案"
+
+
+def test_thinking_stream_is_saved(tmp_path):
+    settings = Settings(_env_file=None, db_path=tmp_path / "chat.db",
+                        data_dir=tmp_path, lancedb_dir=tmp_path / "lance", llm_model="test:local")
+    app = create_app(settings, EventFakeModel())
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        frames = events(send(client, model="test:local", reasoning=True))
+        assert [f["type"] for f in frames] == ["meta", "thinking", "token", "done"]
+        key = frames[0]["conversation_id"]
+        saved = client.get(f"/api/chats/{key}").json()["messages"][1]
+        assert saved["thinking"] == "先想一想" and saved["content"] == "答案"
+
+
+def test_qwen4_gets_large_output_budget(tmp_path):
+    from app.routes.chats import output_budget_for
+    settings = Settings(_env_file=None, num_ctx=131072, num_predict=16384,
+                        db_path=tmp_path / "chat.db", data_dir=tmp_path, lancedb_dir=tmp_path / "lance")
+    assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", False) == 16384
+    assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", True) == 32768
+    assert output_budget_for(settings, "qwen3:14b", False) == settings.num_predict
