@@ -361,6 +361,17 @@
   .hero-stack span::before { content: "·"; margin-right: 8px; color: var(--accent); }
   .hero-stack span:first-child::before { content: none; margin: 0; }
 
+  .preview {
+    margin: 28px 0 0;
+    padding: 18px;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--bg2);
+    text-align: center;
+  }
+  .preview img { max-width: 100%; width: 640px; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
+  .preview figcaption { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
   .section { padding-top: 52px; }
   .sec-head {
     display: flex;
@@ -778,6 +789,12 @@
         <span>SQLite</span><span>LanceDB</span><span>FTS5</span><span>Ollama</span><span>React + FastAPI</span>
       </div>
     </header>
+
+    <figure class="preview">
+      <img src="docs/aim2/screenshots/rules-draft.png" width="640" alt="规则工作台界面 / Rule studio interface" loading="lazy" />
+      <figcaption class="lang lang-zh">规则工作台（Aim 2 实验）：把 PRD 拆成可核对规则，人工确认后才作为可执行版本。</figcaption>
+      <figcaption class="lang lang-en">Rule studio (Aim 2 experiment): turns a PRD into checkable rules; a human confirms before a version becomes executable.</figcaption>
+    </figure>
 
     <section class="section" id="status" data-section>
       <div class="lang lang-zh">

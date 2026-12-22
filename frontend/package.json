@@ -2,6 +2,13 @@
   "name": "local-agent-frontend",
   "private": true,
   "version": "0.1.0",
+  "description": "Local-first RAG + Agent workbench web UI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allenwei777/local-agent.git",
+    "directory": "frontend"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

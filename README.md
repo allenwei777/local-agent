@@ -7,6 +7,8 @@
 <p>聊天 · Markdown 知识库 · 带来源回答 · 受控工具执行<br />全部运行在自己的电脑上。</p>
 
 <p>
+  <a href="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml"><img src="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml/badge.svg" height="22" alt="CI" /></a>
+  <a href="https://github.com/allenwei777/local-agent/releases/latest"><img src="https://img.shields.io/github/v/release/allenwei777/local-agent?include_prereleases&amp;label=release" height="22" alt="Latest release" /></a>
   <img src="docs/assets/badge-alpha.svg" height="22" alt="Developer Alpha" />
   <img src="docs/assets/badge-license.svg" height="22" alt="MIT License" />
   <img src="docs/assets/badge-local.svg" height="22" alt="Local-first" />
@@ -29,6 +31,14 @@
 > **开发者 Alpha**：当前优先打磨本地聊天、Markdown/TXT 知识库与可追溯引用。
 > AI 终端、浏览器读取、材料预审为实验功能；现有测试不等于所有自然语言命令可靠或安全。
 > 核心发布门槛见 [Alpha→Beta 质量计划](docs/alpha-beta-quality.md)。
+
+## 界面预览
+
+<p align="center">
+  <img src="docs/aim2/screenshots/rules-draft.png" width="640" alt="规则工作台界面：PRD 规则提取、人工修订与确认版本" />
+</p>
+
+<p align="center">规则工作台（Aim 2 实验）：把 PRD 拆成可核对规则，人工确认后才作为可执行版本。</p>
 
 ## 为什么
 

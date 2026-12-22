@@ -8,6 +8,8 @@ Thanks for your interest! This project is local-first and open source under the 
   third-party hosted services. Optional features must be opt-in.
 - No private documents, credentials, internal hosts or personal data may be committed.
 - All third-party dependencies and assets must be permitted for use in an MIT-licensed project.
+  Direct dependency licenses are summarized in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md);
+  update that file when adding or upgrading a direct dependency.
 
 ## Development setup
 

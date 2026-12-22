@@ -7,6 +7,8 @@
 <p>Chat · Markdown knowledge bases · Sourced answers · Controlled tool execution<br />All running on your own computer.</p>
 
 <p>
+  <a href="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml"><img src="https://github.com/allenwei777/local-agent/actions/workflows/ci.yml/badge.svg" height="22" alt="CI" /></a>
+  <a href="https://github.com/allenwei777/local-agent/releases/latest"><img src="https://img.shields.io/github/v/release/allenwei777/local-agent?include_prereleases&amp;label=release" height="22" alt="Latest release" /></a>
   <img src="docs/assets/badge-alpha.svg" height="22" alt="Developer Alpha" />
   <img src="docs/assets/badge-license.svg" height="22" alt="MIT License" />
   <img src="docs/assets/badge-local.svg" height="22" alt="Local-first" />
@@ -30,6 +32,14 @@
 > The AI terminal, browser reader, and material precheck are experimental; existing tests do not mean every
 > natural-language command is reliable or safe. See the [Alpha→Beta quality plan](docs/alpha-beta-quality.md)
 > for release gates.
+
+## Preview
+
+<p align="center">
+  <img src="docs/aim2/screenshots/rules-draft.png" width="640" alt="Rule studio: PRD rule extraction, manual revision and confirmed version" />
+</p>
+
+<p align="center">Rule studio (Aim 2 experiment): turns a PRD into checkable rules; a human confirms before a version becomes executable.</p>
 
 ## Why
 

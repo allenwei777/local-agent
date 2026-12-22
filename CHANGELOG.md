@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation and packaging
+- Added CI and release badges to both READMEs plus a rule-studio interface preview (also in
+  `README.html`); reworded Aim 2 docs to remove the internal-knowledge-base reference.
+- Added MIT license/repository metadata to `frontend/package.json` and
+  `browser-extension/package.json`.
+- Added `THIRD_PARTY_NOTICES.md` summarizing direct dependency licenses and linked it from
+  `CONTRIBUTING.md`.
+
 ## [0.1.0-alpha.1] - 2026-12-22
 
 ### Open-source readiness

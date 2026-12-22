@@ -1,1 +1,16 @@
-{"type":"module","scripts":{"test":"node --test reader-core.test.js background-core.test.js background.test.js"},"private":true}
+{
+  "name": "local-agent-browser-extension",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Read-only MV3 browser reader for the local-agent workbench",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allenwei777/local-agent.git",
+    "directory": "browser-extension"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test reader-core.test.js background-core.test.js background.test.js"
+  }
+}
