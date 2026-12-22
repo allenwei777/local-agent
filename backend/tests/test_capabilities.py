@@ -1,6 +1,8 @@
 import pytest
+
 from app.terminal import capabilities as c
 from app.terminal.plans import verify_generated
+
 
 @pytest.mark.parametrize('text',['不要kill8093端口','如果关闭8093端口','如何终止8093端口'])
 def test_ambiguous_not_compiled(text):
@@ -8,7 +10,8 @@ def test_ambiguous_not_compiled(text):
 
 def test_explicit():
     assert c.stop_ports('去把8093 端口kill掉') == [8093]
-    with pytest.raises(ValueError): c.stop_ports('kill -1端口')
+    with pytest.raises(ValueError):
+        c.stop_ports('kill -1端口')
 
 @pytest.mark.asyncio
 async def test_stop_plan_bound_identity(tmp_path,monkeypatch):

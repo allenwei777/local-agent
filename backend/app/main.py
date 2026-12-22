@@ -17,18 +17,29 @@ from app.images import ImageStore
 from app.jobs import JobService
 from app.knowledge import KnowledgeService
 from app.ollama_client import OllamaChatModel, OllamaEmbeddingModel
-from app.precheck import make_router as make_precheck_router, precheck
+from app.precheck import make_router as make_precheck_router
+from app.precheck import precheck
 from app.precheck_rag import RuleIndex
 from app.precheck_workflow import Workflow, make_workflow_router
-from app.routes import browser, chats, documents, images, jobs, memory, models, rule_studio, terminal
+from app.routes import (
+    browser,
+    chats,
+    documents,
+    images,
+    jobs,
+    memory,
+    models,
+    rule_studio,
+    terminal,
+)
 from app.rule_studio_service import RuleStudioService
-from app.store.rule_studio import RuleStudioRepository
 from app.store.browser import BrowserPairingStore
 from app.store.chats import ChatRepository
 from app.store.db import get_connection
 from app.store.documents import DocumentRepository
 from app.store.jobs import JobRepository
 from app.store.memories import MemoryRepository
+from app.store.rule_studio import RuleStudioRepository
 from app.store.runs import RunRepository
 from app.store.terminal import TerminalRepository
 from app.store.vector_store import LanceDBStore

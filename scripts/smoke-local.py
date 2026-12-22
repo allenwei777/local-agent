@@ -6,8 +6,8 @@ metrics stay in gitignored data/. This is not a quality or offline certification
 """
 
 import json
-from pathlib import Path
 import time
+from pathlib import Path
 
 import httpx
 

@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from app.rule_contract import MAX_JSON_BYTES, ContractError, check, load_json
+from app.rule_contract import MAX_JSON_BYTES, ContractError, check, load_json  # noqa: E402
 
 CASES = ROOT / "examples" / "rule-contract" / "cases.json"
 

@@ -11,8 +11,8 @@ from pydantic import BaseModel, Field
 
 from app.answer_review import exact_answer
 from app.auto_mode import needs_calculator, route_mode
-from app.images import MAX_IMAGES_PER_MESSAGE
 from app.chat_context import compose_chat, cost
+from app.images import MAX_IMAGES_PER_MESSAGE
 from app.ollama_client import ModelError
 from app.schemas import ChatRequest, ChatStreamEvent
 from app.store.memories import memory_context

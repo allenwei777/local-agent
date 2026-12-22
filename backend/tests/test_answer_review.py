@@ -1,7 +1,9 @@
 import pytest
+
 from app.answer_review import reviewed_answer
 from app.config import Settings
 from app.schemas import ChatMessage
+
 
 class Fake:
     def __init__(self):

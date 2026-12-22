@@ -28,7 +28,7 @@ def main():
             )
             r.raise_for_status()
             events = [
-                json.loads(l[6:]) for l in r.text.splitlines() if l.startswith("data: ")
+                json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")
             ]
             key = events[0]["conversation_id"]
             chats.append(key)

@@ -1,16 +1,16 @@
 """Run local baseline/review comparison; never writes conversations or hidden thinking."""
+import argparse
 import asyncio
 import json
 import sys
-import argparse
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from app.config import Settings
-from app.schemas import ChatMessage
-from app.chat_context import compose_chat
 from app.answer_review import reviewed_answer
+from app.chat_context import compose_chat
+from app.config import Settings
 from app.ollama_client import OllamaChatModel
 
 CASES = [

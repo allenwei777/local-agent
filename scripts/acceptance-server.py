@@ -2,17 +2,17 @@
 
 import argparse
 import signal
+import sys
+from pathlib import Path
 
 # Test servers must not inherit the launching shell's blocked TERM mask.
 signal.signal(signal.SIGTERM, signal.SIG_DFL)
 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
-import sys
-from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-import uvicorn
-from app.config import Settings
-from app.main import create_app
+import uvicorn  # noqa: E402
+from app.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--data-dir", required=True)

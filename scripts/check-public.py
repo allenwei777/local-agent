@@ -4,10 +4,10 @@ Checks Git-tracked and non-ignored untracked text files; local caches stay out.
 Only names/line numbers of matches are printed, never matching secret values.
 """
 
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]

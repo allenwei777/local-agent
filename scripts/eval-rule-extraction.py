@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.rule_contract import load_json
-from app.rule_studio import extract_draft, semantic_score
+from app.rule_contract import load_json  # noqa: E402
+from app.rule_studio import extract_draft, semantic_score  # noqa: E402
 
 HELD_OUT = [
     {

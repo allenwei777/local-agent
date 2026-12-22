@@ -8,7 +8,6 @@ from app.config import Settings
 from app.rag.composer import SYSTEM_PROMPT
 from app.schemas import ChatMessage
 
-
 IMAGE_TOKEN_RESERVE = 1600
 
 
