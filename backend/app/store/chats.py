@@ -122,17 +122,21 @@ class ChatRepository:
         status: str,
         error: str | None = None,
         thinking: str | None = None,
+        prompt_tokens: int | None = None,
+        completion_tokens: int | None = None,
     ) -> None:
         with self._conn:
-            if thinking is None:
+            if thinking is None and prompt_tokens is None and completion_tokens is None:
                 self._conn.execute(
                     "UPDATE messages SET content = ?, status = ?, error = ? WHERE id = ?",
                     (text, status, error, message_id),
                 )
             else:
                 self._conn.execute(
-                    "UPDATE messages SET content = ?, status = ?, error = ?, thinking = ? WHERE id = ?",
-                    (text, status, error, thinking, message_id),
+                    "UPDATE messages SET content = ?, status = ?, error = ?, thinking = COALESCE(?, thinking), "
+                    "prompt_tokens = COALESCE(?, prompt_tokens), completion_tokens = COALESCE(?, completion_tokens) "
+                    "WHERE id = ?",
+                    (text, status, error, thinking, prompt_tokens, completion_tokens, message_id),
                 )
 
     def history(self, key: str) -> list[ChatMessage]:

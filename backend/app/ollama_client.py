@@ -102,6 +102,27 @@ class OllamaChatModel:
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise ModelError("Local tool-calling request failed") from exc
 
+    @staticmethod
+    def _options(num_ctx, num_predict, temperature, extra_options):
+        options = {
+            "num_ctx": num_ctx,
+            "num_predict": num_predict,
+            **({"temperature": temperature} if temperature is not None else {}),
+        }
+        for key in ("top_p", "top_k", "repeat_penalty", "seed"):
+            value = (extra_options or {}).get(key)
+            if value is not None:
+                options[key] = value
+        return options
+
+    @staticmethod
+    def _think_value(reasoning: bool, effort: str | None):
+        if effort in ("low", "high", "xhigh"):
+            return effort
+        if effort == "off":
+            return False
+        return reasoning
+
     async def astream_events(
         self,
         messages: Sequence[ChatMessage],
@@ -111,18 +132,21 @@ class OllamaChatModel:
         temperature: float | None = None,
         reasoning: bool = False,
         num_predict: int | None = None,
+        effort: str | None = None,
+        extra_options: dict | None = None,
     ) -> AsyncIterator[tuple[str, str]]:
-        """Yield ("thinking", text) and ("token", text) chunks as they arrive."""
+        """Yield ("thinking"|"token"|"usage", text) chunks as they arrive."""
         payload = {
             "model": model,
             "messages": [m.model_dump(exclude_none=True) for m in messages],
             "stream": True,
-            "think": reasoning,
-            "options": {
-                "num_ctx": num_ctx or self._settings.num_ctx,
-                "num_predict": num_predict or self._settings.num_predict,
-                **({"temperature": temperature} if temperature is not None else {}),
-            },
+            "think": self._think_value(reasoning, effort),
+            "options": self._options(
+                num_ctx or self._settings.num_ctx,
+                num_predict or self._settings.num_predict,
+                temperature,
+                extra_options,
+            ),
         }
         try:
             async with self._client() as client:
@@ -143,6 +167,13 @@ class OllamaChatModel:
                         if text:
                             yield "token", text
                         if data.get("done"):
+                            prompt_tokens = data.get("prompt_eval_count")
+                            completion_tokens = data.get("eval_count")
+                            if prompt_tokens is not None or completion_tokens is not None:
+                                yield "usage", json.dumps({
+                                    "prompt_tokens": prompt_tokens or 0,
+                                    "completion_tokens": completion_tokens or 0,
+                                })
                             if data.get("done_reason") == "length":
                                 raise ModelError("回答达到生成预算上限，请缩小问题范围或增加生成预算。")
                             completed = True
@@ -170,6 +201,8 @@ class OllamaChatModel:
         temperature: float | None = None,
         reasoning: bool = False,
         num_predict: int | None = None,
+        effort: str | None = None,
+        extra_options: dict | None = None,
     ) -> AsyncIterator[str]:
         """Yield answer content only; thinking is exposed through astream_events."""
         if stream:
@@ -180,6 +213,8 @@ class OllamaChatModel:
                 temperature=temperature,
                 reasoning=reasoning,
                 num_predict=num_predict,
+                effort=effort,
+                extra_options=extra_options,
             ):
                 if kind == "token":
                     yield text
@@ -188,12 +223,13 @@ class OllamaChatModel:
             "model": model,
             "messages": [m.model_dump(exclude_none=True) for m in messages],
             "stream": False,
-            "think": reasoning,
-            "options": {
-                "num_ctx": num_ctx or self._settings.num_ctx,
-                "num_predict": num_predict or self._settings.num_predict,
-                **({"temperature": temperature} if temperature is not None else {}),
-            },
+            "think": self._think_value(reasoning, effort),
+            "options": self._options(
+                num_ctx or self._settings.num_ctx,
+                num_predict or self._settings.num_predict,
+                temperature,
+                extra_options,
+            ),
         }
         try:
             async with self._client() as client:

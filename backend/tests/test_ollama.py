@@ -88,3 +88,18 @@ async def test_stream_events_exposes_thinking_and_tokens():
     model = OllamaChatModel(settings(), httpx.MockTransport(handler))
     events = [item async for item in model.astream_events([ChatMessage(role="user", content="问")], model="local", reasoning=True)]
     assert events == [("thinking", "先想一想"), ("token", "答案")]
+
+
+@pytest.mark.asyncio
+async def test_stream_events_reports_usage_counts():
+    def handler(request):
+        return httpx.Response(
+            200,
+            text='{"message":{"content":"好"},"done":true,"done_reason":"stop","prompt_eval_count":123,"eval_count":7}\n',
+        )
+
+    model = OllamaChatModel(settings(), httpx.MockTransport(handler))
+    events = [item async for item in model.astream_events([ChatMessage(role="user", content="问")], model="local")]
+    assert events[0] == ("token", "好")
+    assert events[1][0] == "usage"
+    assert json.loads(events[1][1]) == {"prompt_tokens": 123, "completion_tokens": 7}

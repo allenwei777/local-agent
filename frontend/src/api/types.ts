@@ -19,6 +19,8 @@ export interface StreamEvent {
   content?: string | null;
   citations?: Citation[] | null;
   error?: string | null;
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
 }
 export interface ModelList {
   llm: string;
@@ -48,6 +50,8 @@ export interface SavedMessage {
   memory_refs?:MemoryItem[];
   memory_bytes?:number;
   run_id?: string;
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
 }
 export interface DocumentMeta {
   document_id: string;

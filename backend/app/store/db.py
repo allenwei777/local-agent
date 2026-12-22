@@ -90,6 +90,8 @@ def get_connection(settings: Settings) -> sqlite3.Connection:
         "messages": {
             "citations": "TEXT NOT NULL DEFAULT '[]'",
             "thinking": "TEXT NOT NULL DEFAULT ''",
+            "prompt_tokens": "INTEGER",
+            "completion_tokens": "INTEGER",
         },
     }.items():
         columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}

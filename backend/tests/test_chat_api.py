@@ -171,4 +171,37 @@ def test_qwen4_gets_large_output_budget(tmp_path):
                         db_path=tmp_path / "chat.db", data_dir=tmp_path, lancedb_dir=tmp_path / "lance")
     assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", False) == 16384
     assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", True) == 32768
+    assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", False, "xhigh") == 49152
+    assert output_budget_for(settings, "qwen4:35b-a3b-nvfp4", False, "high", 2048) == 2048
     assert output_budget_for(settings, "qwen3:14b", False) == settings.num_predict
+
+
+class UsageEventModel(FakeModel):
+    async def astream_events(self, messages, **kwargs):
+        self.calls.append((messages, kwargs))
+        yield "token", "答"
+        yield "usage", '{"prompt_tokens": 111, "completion_tokens": 22}'
+
+
+def test_usage_event_is_saved_and_returned(tmp_path):
+    from app.routes.chats import sampler_options
+    from app.schemas import ChatRequest
+    settings = Settings(_env_file=None, db_path=tmp_path / "c.db", data_dir=tmp_path,
+                        lancedb_dir=tmp_path / "l", llm_model="test:local")
+    app = create_app(settings, UsageEventModel())
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        response = client.post("/api/chats/stream", json={
+            "message": "问", "model": "test:local", "reasoning_effort": "high",
+            "max_output_tokens": 4096, "top_p": 0.9, "sampling_top_k": 15,
+        })
+        frames = events(response)
+        assert frames[-1]["type"] == "done"
+        assert frames[-1]["prompt_tokens"] == 111 and frames[-1]["completion_tokens"] == 22
+        key = frames[0]["conversation_id"]
+        saved = client.get(f"/api/chats/{key}").json()["messages"][1]
+        assert saved["prompt_tokens"] == 111 and saved["completion_tokens"] == 22
+        ctx = client.get(f"/api/chats/{key}/context?model=test:local&effort=high&max_output=4096").json()
+        assert ctx["context_window"] == settings.num_ctx
+        assert ctx["last_prompt_tokens"] == 111 and ctx["output_reserved"] == 4096
+        body = ChatRequest(message="q", top_p=0.9, sampling_top_k=15)
+        assert sampler_options(body) == {"top_p": 0.9, "top_k": 15}

@@ -21,15 +21,46 @@ log = logging.getLogger(__name__)
 # Qwen4 reasons in internal thinking tokens that share the output budget with the
 # final answer; give it a much larger budget while keeping legacy models bounded.
 LONG_OUTPUT_TAGS = ("qwen4",)
+EFFORTS = ("off", "low", "high", "xhigh")
+QWEN4_EFFORT_BUDGETS = {"off": 16384, "low": 16384, "high": 32768, "xhigh": 49152}
 
 
-def output_budget_for(settings, model: str, reasoning: bool) -> int:
+def is_long_model(model: str) -> bool:
+    return any(tag in (model or "").lower() for tag in LONG_OUTPUT_TAGS)
+
+
+def resolve_effort(reasoning: bool, effort: str | None) -> str:
+    return effort if effort in EFFORTS else ("high" if reasoning else "off")
+
+
+def output_budget_for(
+    settings,
+    model: str,
+    reasoning: bool,
+    effort: str | None = None,
+    max_output_tokens: int | None = None,
+) -> int:
     """Generation token budget (thinking + answer) for one request."""
     cap = max(128, settings.num_ctx // 2)
-    if any(tag in (model or "").lower() for tag in LONG_OUTPUT_TAGS):
-        wanted = min(32768, cap) if reasoning else min(max(settings.num_predict, 16384), cap)
-        return wanted
-    return min(4096 if reasoning else settings.num_predict, cap)
+    if max_output_tokens is not None:
+        return max(128, min(max_output_tokens, cap))
+    level = resolve_effort(reasoning, effort)
+    if is_long_model(model):
+        return min(QWEN4_EFFORT_BUDGETS.get(level, 16384), cap)
+    return min(4096 if level != "off" else settings.num_predict, cap)
+
+
+def sampler_options(body: ChatRequest) -> dict:
+    return {
+        key: value
+        for key, value in (
+            ("top_p", body.top_p),
+            ("top_k", body.sampling_top_k),
+            ("repeat_penalty", body.repeat_penalty),
+            ("seed", body.seed),
+        )
+        if value is not None
+    }
 
 
 @router.get("")
@@ -62,12 +93,22 @@ async def get_chat(key: str, request: Request) -> dict:
 
 
 @router.get("/{key}/context")
-async def chat_context_usage(key: str, request: Request, reasoning: bool = False, model: str | None = None):
+async def chat_context_usage(
+    key: str,
+    request: Request,
+    reasoning: bool = False,
+    model: str | None = None,
+    effort: str | None = None,
+    max_output: int | None = None,
+):
     state = request.app.state
     if not state.chat_repo.get(key):
         raise HTTPException(404, "Conversation not found")
     history = state.chat_repo.history(key)
-    output = output_budget_for(state.settings, model or state.settings.llm_model, reasoning)
+    level = resolve_effort(reasoning, effort)
+    output = output_budget_for(
+        state.settings, model or state.settings.llm_model, reasoning, level, max_output
+    )
     latest = state.chat_repo.messages(key)
     memory_ids = latest[-1].get("memory_ids", []) if latest else []
     retained = []
@@ -84,12 +125,19 @@ async def chat_context_usage(key: str, request: Request, reasoning: bool = False
     )
     used = sum(cost(m.content) for m in items)
     budget = state.settings.num_ctx - output - 512
+    last = next(
+        (m for m in reversed(latest) if m.get("role") == "assistant" and m.get("prompt_tokens")),
+        None,
+    )
     return {
         "used": used,
         "budget": budget,
         "remaining": max(0, budget - used),
         "output_reserved": output,
         "unit": "UTF-8 bytes (conservative token estimate)",
+        "context_window": state.settings.num_ctx,
+        "last_prompt_tokens": last.get("prompt_tokens") if last else None,
+        "last_completion_tokens": last.get("completion_tokens") if last else None,
         "included_turns": (len(items) - 2) // 2,
         "total_turns": len(history) // 2,
         "memory_bytes": len(memory_context(retained).encode()),
@@ -173,11 +221,17 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             scope_documents = repo.document_ids(key)
         search_scope = scope_documents or None
         model = body.model or state.settings.llm_model
-        if body.reasoning and body.mode == "agent":
+        effort_level = resolve_effort(body.reasoning, body.reasoning_effort)
+        reasoning_on = effort_level != "off"
+        if reasoning_on and body.mode == "agent":
             raise HTTPException(
                 422, "深度思考暂支持自由对话与知识库问答，Agent 模式请使用快速模式。"
             )
-        output_budget = output_budget_for(state.settings, model, body.reasoning)
+        output_budget = output_budget_for(
+            state.settings, model, reasoning_on, effort_level, body.max_output_tokens
+        )
+        sampler = sampler_options(body)
+        call_effort = effort_level if is_long_model(model) else None
         citations = []
         grounded = text
         if body.use_knowledge_base or body.mode == "knowledge":
@@ -286,6 +340,7 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
     async def generate():
         pieces: list[str] = []
         thinking_pieces: list[str] = []
+        usage_stats: dict[str, int | None] = {"prompt_tokens": None, "completion_tokens": None}
         status = "interrupted"
         error = None
         try:
@@ -313,7 +368,7 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
             else:
                 exact = (
                     exact_answer(text)
-                    if body.reasoning and body.mode == "chat" and not body.use_knowledge_base
+                    if reasoning_on and body.mode == "chat" and not body.use_knowledge_base
                     else None
                 )
 
@@ -321,31 +376,22 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
                     if exact is not None:
                         yield "token", exact
                         return
+                    call_kwargs = {
+                        "model": model,
+                        "temperature": body.temperature,
+                        "reasoning": reasoning_on,
+                        "num_predict": output_budget,
+                        "effort": call_effort,
+                        "extra_options": sampler,
+                    }
                     emitter = getattr(state.chat_model, "astream_events", None)
                     if emitter is not None:
-                        async with aclosing(
-                            emitter(
-                                messages,
-                                model=model,
-                                temperature=body.temperature,
-                                reasoning=body.reasoning,
-                                num_predict=output_budget,
-                            )
-                        ) as source:
+                        async with aclosing(emitter(messages, **call_kwargs)) as source:
                             async for kind, text_piece in source:
                                 yield kind, text_piece
                     else:
                         async with aclosing(
-                            state.chat_model.achat(
-                                messages,
-                                model=model,
-                                temperature=body.temperature,
-                                **(
-                                    {"reasoning": True, "num_predict": output_budget}
-                                    if body.reasoning
-                                    else {}
-                                ),
-                            )
+                            state.chat_model.achat(messages, **call_kwargs)
                         ) as source:
                             async for token in source:
                                 yield "token", token
@@ -354,6 +400,14 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
                     async for kind, piece in stream:
                         if await request.is_disconnected():
                             return
+                        if kind == "usage":
+                            try:
+                                data = json.loads(piece)
+                                usage_stats["prompt_tokens"] = data.get("prompt_tokens")
+                                usage_stats["completion_tokens"] = data.get("completion_tokens")
+                            except (ValueError, TypeError):
+                                pass
+                            continue
                         if kind == "thinking":
                             thinking_pieces.append(piece)
                             yield event("thinking", content=piece)
@@ -361,25 +415,40 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
                             pieces.append(piece)
                             yield event("token", content=piece)
             status = "complete"
-            repo.finish(message_id, "".join(pieces), status, thinking="".join(thinking_pieces))
+            repo.finish(
+                message_id,
+                "".join(pieces),
+                status,
+                thinking="".join(thinking_pieces),
+                prompt_tokens=usage_stats["prompt_tokens"],
+                completion_tokens=usage_stats["completion_tokens"],
+            )
             if status == "complete" and run_id:
                 state.runs.finish(run_id, status)
-            yield event("done", message_id=message_id)
+            yield event(
+                "done",
+                message_id=message_id,
+                prompt_tokens=usage_stats["prompt_tokens"],
+                completion_tokens=usage_stats["completion_tokens"],
+            )
         except asyncio.CancelledError:
             raise
         except ModelError as exc:
             status, error = "error", str(exc)
-            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
+            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces),
+                        prompt_tokens=usage_stats["prompt_tokens"], completion_tokens=usage_stats["completion_tokens"])
             yield event("error", error=error)
         except Exception:
             # Do not log prompts, paths, model response bodies or documents.
             log.error("chat_generation_failed")
             status, error = "error", "Generation failed. Check the local service and retry."
-            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
+            repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces),
+                        prompt_tokens=usage_stats["prompt_tokens"], completion_tokens=usage_stats["completion_tokens"])
             yield event("error", error=error)
         finally:
             try:
-                repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces))
+                repo.finish(message_id, "".join(pieces), status, error, "".join(thinking_pieces),
+                            prompt_tokens=usage_stats["prompt_tokens"], completion_tokens=usage_stats["completion_tokens"])
                 if run_id:
                     state.runs.finish(run_id, status)
             finally:

@@ -51,6 +51,12 @@ class ChatRequest(BaseModel):
     use_memory: bool = True
     exclude_memory_ids: list[str] = Field(default_factory=list,max_length=100)
     reasoning: bool = False
+    reasoning_effort: Literal["off", "low", "high", "xhigh"] | None = None
+    max_output_tokens: int | None = Field(default=None, ge=128, le=65536)
+    top_p: float | None = Field(default=None, ge=0, le=1)
+    sampling_top_k: int | None = Field(default=None, ge=1, le=500)
+    repeat_penalty: float | None = Field(default=None, ge=0.5, le=2)
+    seed: int | None = Field(default=None, ge=0)
     use_knowledge_base: bool = False
     mode: Literal["chat", "knowledge", "agent"] = "chat"
     temperature: float | None = Field(default=None,ge=0,le=2)
@@ -73,3 +79,5 @@ class ChatStreamEvent(BaseModel):
     content: str | None = None
     citations: list[Citation] | None = None
     error: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
