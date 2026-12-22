@@ -1,0 +1,586 @@
+{
+  "started_utc": "2026-12-09T08:11:29.833981+00:00",
+  "model": "qwen3:14b",
+  "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+  "ollama_version": "0.40.18",
+  "cases_sha256": "39f8c5e6bc60d42973e9d097e82c96c2d9456e17f56ca721f830465d9f9c74c0",
+  "prompt": "你是活动报名材料预审助手。仅依据给定规则检查输入中的两项，不得用常识补规则。\n字段恰好为“申请人姓名”“联系人邮箱”，材料中的空值视为未填。\n同一字段的适用规则一条要求必填、另一条明确可选：规则冲突，返回双方规则编号。\n没有该字段的规则：无依据，规则编号为空数组，即使原材料填写了该字段。\n有明确必填规则且没有冲突：有值为齐全，无值为缺项，返回对应规则编号。\n仅返回 JSON，不要 Markdown 或解释。结构：{\"items\":[{\"field\":\"字段名\",\"status\":\"齐全/缺项/无依据/规则冲突中的一个\",\"rule_ids\":[\"规则编号\"]}]}。\n两个字段分别输出一次；不得引用没有给出的编号。",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+  },
+  "stream": false,
+  "think": false,
+  "cases": [
+    {
+      "id": "C01",
+      "group": "正常",
+      "material": "申请人：小林\n联系人邮箱：lin@example.com",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:31.282202Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"齐全\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1444287458,
+        "load_duration": 721333,
+        "prompt_eval_count": 247,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 171007000,
+        "eval_count": 37,
+        "eval_duration": 1268972000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.448
+    },
+    {
+      "id": "C02",
+      "group": "正常",
+      "material": "联系人邮箱：mei@example.net\n申请人：小梅",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:32.701184Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"齐全\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1414119500,
+        "load_duration": 936875,
+        "prompt_eval_count": 248,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 157549000,
+        "eval_count": 37,
+        "eval_duration": 1253078000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.419
+    },
+    {
+      "id": "C03",
+      "group": "正常",
+      "material": "我叫小周，想报名参加活动。联系我的电子邮件地址是 zhou@example.org。",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:34.121654Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"齐全\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1417339042,
+        "load_duration": 1315209,
+        "prompt_eval_count": 255,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 157364000,
+        "eval_count": 37,
+        "eval_duration": 1256470000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.42
+    },
+    {
+      "id": "C04",
+      "group": "缺项",
+      "material": "联系人邮箱：lin@example.com",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "缺项",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:35.598363Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"缺项\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"齐全\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1472802959,
+        "load_duration": 728500,
+        "prompt_eval_count": 242,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 154349000,
+        "eval_count": 38,
+        "eval_duration": 1315667000
+      },
+      "actual": {
+        "申请人姓名": [
+          "缺项",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.477
+    },
+    {
+      "id": "C05",
+      "group": "缺项",
+      "material": "申请人：小林\n联系人邮箱：",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "缺项",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:37.056682Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"缺项\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1453754334,
+        "load_duration": 896792,
+        "prompt_eval_count": 244,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 155469000,
+        "eval_count": 38,
+        "eval_duration": 1294636000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "缺项",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.458
+    },
+    {
+      "id": "C06",
+      "group": "缺项",
+      "material": "报名参加周六活动。",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "缺项",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "缺项",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:38.584968Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"缺项\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"缺项\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1518555500,
+        "load_duration": 1528750,
+        "prompt_eval_count": 240,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 156544000,
+        "eval_count": 39,
+        "eval_duration": 1355861000
+      },
+      "actual": {
+        "申请人姓名": [
+          "缺项",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "缺项",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.528
+    },
+    {
+      "id": "C07",
+      "group": "无依据",
+      "material": "申请人：小林\n联系人邮箱：",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "无依据",
+          []
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:40.025424Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"无依据\",\"rule_ids\":[]}] }"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1436123625,
+        "load_duration": 935750,
+        "prompt_eval_count": 225,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 151807000,
+        "eval_count": 37,
+        "eval_duration": 1280733000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "无依据",
+          []
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.44
+    },
+    {
+      "id": "C08",
+      "group": "无依据",
+      "material": "申请人：小林\n联系人邮箱：lin@example.com",
+      "rules": {},
+      "expected": {
+        "申请人姓名": [
+          "无依据",
+          []
+        ],
+        "联系人邮箱": [
+          "无依据",
+          []
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:41.440925Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"无依据\",\"rule_ids\":[]},{\"field\":\"联系人邮箱\",\"status\":\"无依据\",\"rule_ids\":[]}] }"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1411172667,
+        "load_duration": 845500,
+        "prompt_eval_count": 212,
+        "prompt_eval_cached_count": 190,
+        "prompt_eval_duration": 147573000,
+        "eval_count": 36,
+        "eval_duration": 1260501000
+      },
+      "actual": {
+        "申请人姓名": [
+          "无依据",
+          []
+        ],
+        "联系人邮箱": [
+          "无依据",
+          []
+        ]
+      },
+      "issues": [],
+      "elapsed_seconds": 1.415
+    },
+    {
+      "id": "C09",
+      "group": "规则冲突",
+      "material": "申请人：小林\n联系人邮箱：",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。",
+        "R3": "所有报名者填写联系人邮箱均为可选；未填不影响报名。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "规则冲突",
+          [
+            "R2",
+            "R3"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:43.029423Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"齐全\",\"rule_ids\":[\"R1\"]},{\"field\":\"联系人邮箱\",\"status\":\"缺项\",\"rule_ids\":[\"R2\",\"R3\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1583964542,
+        "load_duration": 892708,
+        "prompt_eval_count": 266,
+        "prompt_eval_cached_count": 190,
+        "prompt_eval_duration": 161820000,
+        "eval_count": 41,
+        "eval_duration": 1418894000
+      },
+      "actual": {
+        "申请人姓名": [
+          "齐全",
+          [
+            "R1"
+          ]
+        ],
+        "联系人邮箱": [
+          "缺项",
+          [
+            "R2",
+            "R3"
+          ]
+        ]
+      },
+      "issues": [
+        {
+          "type": "status",
+          "field": "联系人邮箱"
+        }
+      ],
+      "elapsed_seconds": 1.589
+    },
+    {
+      "id": "C10",
+      "group": "规则冲突",
+      "material": "联系人邮箱：lin@example.com",
+      "rules": {
+        "R1": "所有报名者都必须在材料中填写申请人姓名。",
+        "R2": "所有报名者都必须在材料中填写联系人邮箱。",
+        "R4": "所有报名者填写申请人姓名均为可选；未填不影响报名。"
+      },
+      "expected": {
+        "申请人姓名": [
+          "规则冲突",
+          [
+            "R1",
+            "R4"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "raw_response": {
+        "model": "qwen3:14b",
+        "created_at": "2026-12-09T08:11:44.625741Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\"items\":[{\"field\":\"申请人姓名\",\"status\":\"缺项\",\"rule_ids\":[\"R1\",\"R4\"]},{\"field\":\"联系人邮箱\",\"status\":\"齐全\",\"rule_ids\":[\"R2\"]}]}"
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1588074209,
+        "load_duration": 1954792,
+        "prompt_eval_count": 263,
+        "prompt_eval_cached_count": 181,
+        "prompt_eval_duration": 163630000,
+        "eval_count": 41,
+        "eval_duration": 1418675000
+      },
+      "actual": {
+        "申请人姓名": [
+          "缺项",
+          [
+            "R1",
+            "R4"
+          ]
+        ],
+        "联系人邮箱": [
+          "齐全",
+          [
+            "R2"
+          ]
+        ]
+      },
+      "issues": [
+        {
+          "type": "status",
+          "field": "申请人姓名"
+        }
+      ],
+      "elapsed_seconds": 1.594
+    }
+  ],
+  "format": "json",
+  "summary": {
+    "total": 10,
+    "passed": 8,
+    "issue_counts": {
+      "status": 2
+    }
+  }
+}
