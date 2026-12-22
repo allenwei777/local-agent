@@ -37,10 +37,10 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/aim2/screenshots/rules-draft.png" width="640" alt="规则工作台界面：PRD 规则提取、人工修订与确认版本" />
+  <img src="docs/assets/preview-home.png" width="720" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" />
 </p>
 
-<p align="center">规则工作台（Aim 2 实验）：把 PRD 拆成可核对规则，人工确认后才作为可执行版本。</p>
+<p align="center">新对话首页：快速问答 / 文档问答 / 识图问答 / 代码助手 / 深度分析 / 计算工具；本地运行、自动判断资料检索与工具调用。</p>
 
 ## 为什么
 

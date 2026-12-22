@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced `README.md`, `README.en.md`, and `README.html` with current code: auto work-mode
   routing, model/generation controls, vision image uploads, expanded document formats,
   rule studio coverage, revised boundaries, and updated verification commands.
+- Refreshed the README and website preview screenshot from the current new-chat home page,
+  captured with an isolated empty database (no conversation history).
 - Added a static GitHub Pages site under `site/` with a landing page and full tech-stack page
   (Qwen4-35B-A3B / NVFP4, Ollama + Apple MLX, streaming PLE / MTP, KV quantization,
   reference deployment guard chain, application layer and local measurements), deployed by
