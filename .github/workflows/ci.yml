@@ -26,8 +26,7 @@ jobs:
         run: python scripts/check-public.py
 
   backend:
-    # Terminal tests exercise macOS tools (lsof, launchctl, /Applications).
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false

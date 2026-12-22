@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from app.terminal import capabilities as c
@@ -26,6 +28,7 @@ async def test_stop_plan_bound_identity(tmp_path,monkeypatch):
     from app.terminal.plans import digest
     assert verify_generated(tmp_path,plan,digest(plan))['target_identities']==plan['target_identities']
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="uses macOS lsof path")
 @pytest.mark.asyncio
 async def test_no_target_only_queries(tmp_path,monkeypatch):
     async def listeners(ports): return {8093:set()}

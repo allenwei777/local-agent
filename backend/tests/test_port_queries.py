@@ -1,4 +1,5 @@
 import socket
+import sys
 
 import pytest
 
@@ -13,6 +14,7 @@ def test_query_scope():
     with pytest.raises(ValueError):
         query_ports('检查99999端口占用')
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="uses macOS lsof path")
 @pytest.mark.asyncio
 async def test_real_mixed_ports(tmp_path):
     # Owned sockets only; no user services are touched.

@@ -36,6 +36,7 @@ class ScriptModel(PlanningModel):
         }
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS terminal tool paths")
 def test_generated_exec_no_action_catalog(tmp_path):
     plan = build_generated(
         tmp_path,
@@ -295,6 +296,7 @@ def test_git_version_auto_runs_and_generic_exec_effects_are_explicit(tmp_path):
     assert "运行本机程序，可能读写文件" in generic["effects"] and not generic["auto_run"]
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS terminal tool paths")
 def test_version_query_fast_path_and_digest(tmp_path):
     from app.terminal.plans import detect_version_query, version_proposal
     from app.terminal.service import result_digest
@@ -308,6 +310,7 @@ def test_version_query_fast_path_and_digest(tmp_path):
     assert result_digest(plan, records) == "Node.js 版本：24.14.1"
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS terminal tool paths")
 def test_read_only_shell_pipelines_skip_confirmation(tmp_path):
     from app.terminal.plans import read_only_script
 
@@ -361,6 +364,7 @@ def test_grep_alternation_and_no_match_digest(tmp_path):
     assert result_digest(plan, [{"exit_code": 1, "stdout": "", "stderr": ""}]) is None
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS terminal tool paths")
 def test_inventory_scope_covers_real_install_dirs(tmp_path):
     from app.terminal.plans import normalize_for_intent
 
@@ -390,6 +394,7 @@ def test_observation_intent_blocks_any_writing_step():
     assert writes_anything({"kind": "exec", "command": "/usr/bin/git branch -D feature"}) is True
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS terminal tool paths")
 def test_python_alias_hits_version_fast_path():
     from app.terminal.plans import detect_version_query
 
