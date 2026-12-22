@@ -6,6 +6,7 @@ import re
 import uuid
 from pathlib import Path
 
+from app.ingest.file_text import SUPPORTED_EXTENSIONS, SUPPORTED_LABEL, extract_text
 from app.ingest.segments import chunk_segments, segment_document
 
 
@@ -37,8 +38,8 @@ class KnowledgeService:
             pass
 
     def _validate_file(self, filename: str, data: bytes) -> None:
-        if Path(filename).suffix.lower() not in {".md", ".markdown", ".txt"}:
-            raise ValueError("Only Markdown and TXT files are supported")
+        if Path(filename).suffix.lower() not in SUPPORTED_EXTENSIONS:
+            raise ValueError(f"暂不支持该文件类型（支持 {SUPPORTED_LABEL}）")
         if not data or len(data) > self.settings.max_document_bytes:
             raise ValueError("Document must be nonempty and within the configured size limit")
 
@@ -50,7 +51,7 @@ class KnowledgeService:
 
     async def ingest(self, filename: str, data: bytes, *, title=None, segment_pattern=None):
         self._validate_file(filename, data)
-        text = data.decode("utf-8-sig")
+        text = extract_text(filename, data)
         if not text.strip() or "\x00" in text:
             raise ValueError("Invalid text document")
         digest = hashlib.sha256(data).hexdigest()
@@ -89,7 +90,7 @@ class KnowledgeService:
         total = 0
         for filename, data in files:
             self._validate_file(filename, data)
-            text = data.decode("utf-8-sig")
+            text = extract_text(filename, data)
             if not text.strip() or "\x00" in text:
                 raise ValueError("Invalid text document")
             total += len(data)

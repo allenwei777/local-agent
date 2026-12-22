@@ -32,6 +32,14 @@ const CAP_LABELS: Record<string, string> = {
   thinking: "思考",
 };
 const MAX_CHAT_IMAGES = 6;
+const UPLOAD_ACCEPT = [
+  ".md", ".markdown", ".txt", ".json", ".jsonl", ".csv", ".tsv", ".yaml", ".yml", ".xml",
+  ".html", ".htm", ".log", ".pdf", ".docx", ".pptx", ".xlsx",
+  ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".go", ".rs", ".c", ".cpp", ".h", ".hpp",
+  ".cs", ".rb", ".php", ".swift", ".kt", ".sql", ".sh", ".css", ".scss", ".less", ".vue",
+  ".svelte", ".toml", ".ini", ".conf", ".properties",
+  "image/png", "image/jpeg", "image/webp",
+].join(",");
 type Effort = "off" | "low" | "high" | "xhigh";
 const EFFORT_OPTIONS: { value: Effort; label: string }[] = [
   { value: "off", label: "关闭" },
@@ -742,10 +750,10 @@ export default function ChatPage() {
           />
           <div className="composer-bar">
             <input ref={fileInput} className="visually-hidden" type="file" multiple
-              accept=".md,.markdown,.txt,image/png,image/jpeg,image/webp"
+              accept={UPLOAD_ACCEPT}
               disabled={busy || uploadingDocs || uploadingImage}
               onChange={e => { pickFiles(e.target.files); e.target.value = ""; }} />
-            <Tooltip title={supportsVision ? "上传资料或图片（Markdown / TXT / PNG / JPEG / WebP）" : "上传资料（当前模型不支持图片识别）"}>
+            <Tooltip title={supportsVision ? "上传资料或图片（MD/TXT/JSON/CSV/XLSX/DOCX/PPTX/PDF/代码 + PNG/JPEG/WebP）" : "上传资料（MD/TXT/JSON/CSV/XLSX/DOCX/PPTX/PDF/代码；当前模型不支持图片识别）"}>
               <Button className="composer-add" type="text" shape="circle" aria-label="上传资料或图片"
                 icon={<PlusOutlined />} loading={uploadingDocs || uploadingImage}
                 disabled={busy || uploadingDocs || uploadingImage}
