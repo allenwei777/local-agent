@@ -98,9 +98,6 @@ pre { margin: 0; }
 .bubble.user p + p { margin-top: 6px; }
 .bubble.assistant { background: transparent; padding: 0; width: 100%; }
 .message-label { font-size: 13px; color: #6b778c; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.assistant-identity { display: inline-flex; align-items: center; gap: 8px; }
-.assistant-dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #4f7cf7, #8d6cf6); box-shadow: 0 0 0 3px #eef3ff; flex: 0 0 10px; }
-.assistant-model { font-weight: 600; color: #37465c; letter-spacing: .1px; }
 .message-state { font-size: 12px; color: #8a94a6; padding: 1px 8px; border-radius: 10px; background: #f3f5f9; }
 .message-state.error { color: #c0392b; background: #fff1ef; }
 .markdown-body { font-size: 15.5px; line-height: 1.78; color: #1f2a3d; }

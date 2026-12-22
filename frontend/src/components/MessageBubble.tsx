@@ -76,13 +76,11 @@ export default function MessageBubble({ message, onEdit }: { message: SavedMessa
 
   const showAnswer = message.content || !message.thinking;
   return <article className="bubble assistant">
-    <div className="message-label">
-      <span className="assistant-identity">
-        <span className="assistant-dot" aria-hidden="true" />
-        <span className="assistant-model">{message.model || "本地助手"}</span>
-      </span>
-      {message.status !== "complete" && <span className={`message-state ${message.status}`}>{statuses[message.status] || message.status}</span>}
-    </div>
+    {message.status !== "complete" && (
+      <div className="message-label">
+        <span className={`message-state ${message.status}`}>{statuses[message.status] || message.status}</span>
+      </div>
+    )}
     <MessageImages ids={message.image_ids} />
     {message.thinking && <ThinkingBlock text={message.thinking} live={message.status === "generating"} />}
     {showAnswer && <div className="markdown-body"><ReactMarkdown skipHtml remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,maxExpand:1000}], [rehypeHighlight,{ignoreMissing:true}]]} components={{
