@@ -1,41 +1,71 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>技术栈全链路 — local-agent</title>
   <meta name="description" content="local-agent 本地部署技术栈：Qwen4-35B-A3B MoE + NVFP4、Ollama + Apple MLX/Metal、流式 PLE / MTP、KV 量化、看门狗内存保护，以及 FastAPI + React/Ant Design 应用层。" />
+  <meta name="theme-color" content="#101010" />
+  <script>
+    (function () {
+      try {
+        var d = document.documentElement;
+        var t = localStorage.getItem('local-agent-site-theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        d.dataset.theme = t;
+        var l = localStorage.getItem('local-agent-site-lang');
+        if (l !== 'zh' && l !== 'en') {
+          l = (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+        }
+        d.dataset.lang = l;
+        d.lang = l === 'en' ? 'en' : 'zh-CN';
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" href="assets/favicon.svg?v=1" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/style.css?v=voltagent1" />
+  <link rel="stylesheet" href="assets/style.css?v=theme2" />
 </head>
-<body>
+<body data-page="stack">
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="local-agent 首页">
+      <a class="brand" href="index.html" aria-label="local-agent">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M5.5 7.5 10 12l-4.5 4.5M12.5 16.5h6" /></svg>
         </span>
         <span class="brand-name">local-agent<span class="brand-dot">.</span></span>
       </a>
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
-        <span></span><span></span><span></span>
-      </button>
       <nav class="nav" id="site-nav" aria-label="主导航">
-        <a href="index.html">概览</a>
-        <a href="index.html#architecture">架构</a>
-        <a href="index.html#stack">技术栈</a>
-        <a class="active" href="stack.html">全链路</a>
-        <a href="#deploy-security">部署安全</a>
-        <a href="index.html#quickstart">快速开始</a>
-        <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener">文档 ↗</a>
-        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+        <a href="index.html"><span class="lang-zh">概览</span><span class="lang-en">Overview</span></a>
+        <a href="index.html#architecture"><span class="lang-zh">架构</span><span class="lang-en">Architecture</span></a>
+        <a href="index.html#stack"><span class="lang-zh">技术栈</span><span class="lang-en">Stack</span></a>
+        <a class="active" href="stack.html"><span class="lang-zh">全链路</span><span class="lang-en">Full stack</span></a>
+        <a href="#deploy-security"><span class="lang-zh">部署安全</span><span class="lang-en">Safety</span></a>
+        <a href="index.html#quickstart"><span class="lang-zh">快速开始</span><span class="lang-en">Quick start</span></a>
+        <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener"><span class="lang-zh">文档 ↗</span><span class="lang-en">Docs ↗</span></a>
+        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener"><span class="lang-zh">GitHub 仓库 ↗</span><span class="lang-en">GitHub repo ↗</span></a>
       </nav>
+      <div class="header-tools">
+        <button type="button" class="tool-btn" id="theme-toggle" aria-label="切换主题 / Toggle theme">
+          <span class="theme-to-light lang-zh">浅色</span>
+          <span class="theme-to-light lang-en">Light</span>
+          <span class="theme-to-dark lang-zh">深色</span>
+          <span class="theme-to-dark lang-en">Dark</span>
+        </button>
+        <button type="button" class="tool-btn" id="lang-toggle" aria-label="切换语言 / Switch language">
+          <span class="lang-zh">EN</span>
+          <span class="lang-en">中文</span>
+        </button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="page-hero">
-      <div class="wrap">
+    <section class="page-hero">      <div class="wrap lang-zh">
         <p class="eyebrow">TECH STACK · REFERENCE DEPLOYMENT · 2026-12</p>
         <h1>技术栈全链路</h1>
         <p class="lead">
@@ -56,17 +86,45 @@
           <li>bge-m3</li>
         </ul>
       </div>
+    
+      <div class="wrap lang-en">
+        <p class="eyebrow">TECH STACK · REFERENCE DEPLOYMENT · 2026-12</p>
+        <h1>Full tech stack</h1>
+        <p class="lead">
+          From model architecture, quantization and storage, inference engine, acceleration and memory tricks, to service safety and the application layer.
+          A standard combination of public open-source stacks, and a reference single-machine setup running on 48GB Apple Silicon.
+        </p>
+        <ul class="pill-list">
+          <li>Qwen4-35B-A3B</li>
+          <li>NVFP4 4bit</li>
+          <li>Apple MLX / Metal</li>
+          <li>Ollama 0.40.25</li>
+          <li>Streaming PLE</li>
+          <li>MTP speculative decoding</li>
+          <li>KV cache q8_0</li>
+          <li>FastAPI + Uvicorn</li>
+          <li>React 18 + Ant Design</li>
+          <li>SQLite + LanceDB</li>
+          <li>bge-m3</li>
+        </ul>
+      </div>
+    
     </section>
 
-    <div class="wrap">
+    <div class="wrap lang-zh">
       <div class="callout warn">
         <strong>阅读说明：</strong>以下模型与守护配置来自作者本机的<strong>参考部署</strong>（macOS Apple Silicon，48GB 内存）。
         其中 <code>~/bin/*.sh</code> 与 <code>~/.ollama/*.env</code> 不在仓库内分发；实测数据是单机结果，不代表所有硬件或通用性能保证。
       </div>
     </div>
+    <div class="wrap lang-en">
+      <div class="callout warn">
+        <strong>Reading note:</strong> The model and guard configuration below is the author's local <strong>reference deployment</strong> (macOS Apple Silicon, 48GB memory).
+        <code>~/bin/*.sh</code> and <code>~/.ollama/*.env</code> are not bundled in the repository; measurements are single-machine results, not a guarantee for all hardware or general performance.
+      </div>
+    </div>
 
-    <section class="stack-section" id="model">
-      <div class="wrap">
+    <section class="stack-section" id="model">      <div class="wrap lang-zh">
         <h2>1. 模型本身：Qwen4-35B-A3B</h2>
         <p>2026-12 开源，Apache 2.0；Ollama 标签为 <code>qwen4:35b-a3b-nvfp4</code>，模型能力标注为 <code>completion, vision, tools, thinking</code>，架构识别为 <code>Qwen4MoeForConditionalGeneration</code>。</p>
 
@@ -84,10 +142,29 @@
           </table>
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>1. The model: Qwen4-35B-A3B</h2>
+        <p>Open-sourced 2026-12 under Apache 2.0; Ollama tag <code>qwen4:35b-a3b-nvfp4</code>, capability tags <code>completion, vision, tools, thinking</code>, architecture <code>Qwen4MoeForConditionalGeneration</code>.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Technique</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Sparse MoE</strong></td><td>Main model ~35B params (24 layers × 256 routed experts + 1 shared expert), activating ~3B per token; ~56.8B total including the embedding table.</td></tr>
+              <tr><td><strong>N-gram Embedding (PLE)</strong></td><td>A ~20B-param bigram / trigram embedding table, streamed from disk on demand instead of staying resident in memory.</td></tr>
+              <tr><td><strong>Hybrid attention</strong></td><td>Gated DeltaNet (linear attention) + QSA sparse attention; long-context KV cache stays small.</td></tr>
+              <tr><td><strong>MTP speculative decoding</strong></td><td>One Multi-Token Prediction head performs speculative decoding during generation; <code>speculate_stats</code> acceptance is visible in logs.</td></tr>
+              <tr><td><strong>Native multimodal input</strong></td><td>Text + image; the app supports PNG/JPEG/WebP uploads for models marked vision (≤8MB each, up to 6 per message).</td></tr>
+              <tr><td><strong>Four thinking levels</strong></td><td><code>off / low / high / xhigh</code>, controlled by <code>think</code> in Ollama, default <code>high</code>; the app streams the thinking process.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="quantization">
-      <div class="wrap">
+    <section class="stack-section" id="quantization">      <div class="wrap lang-zh">
         <h2>2. 量化与存储</h2>
         <div class="table-wrap">
           <table>
@@ -101,10 +178,25 @@
           </table>
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>2. Quantization and storage</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Item</th><th>Configuration</th></tr></thead>
+            <tbody>
+              <tr><td>Quantization</td><td>NVFP4 4bit: 4-bit float + block-wise scaling; Ollama tag <code>qwen4:35b-a3b-nvfp4</code></td></tr>
+              <tr><td>Disk usage</td><td>~35 GB</td></tr>
+              <tr><td>Resident memory</td><td>~23.6 GB (100% GPU offload)</td></tr>
+              <tr><td>Original format / storage</td><td><code>safetensors</code>; Ollama local blob storage</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="inference">
-      <div class="wrap">
+    <section class="stack-section" id="inference">      <div class="wrap lang-zh">
         <h2>3. 推理引擎：Ollama 0.40.25 + Apple MLX</h2>
         <p>Ollama 本地服务运行在 <code>127.0.0.1:11434</code>；底层使用 Apple 为 Apple Silicon 提供的 MLX 框架（走 Metal 4，日志确认 MLX 0.32.5，<code>device=gpu</code>）。</p>
         <div class="table-wrap">
@@ -122,10 +214,29 @@
           </table>
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>3. Inference engine: Ollama 0.40.25 + Apple MLX</h2>
+        <p>Ollama runs locally on <code>127.0.0.1:11434</code>, backed by Apple MLX for Apple Silicon (Metal 4; logs confirm MLX 0.32.5, <code>device=gpu</code>).</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Capability</th><th>Current configuration</th></tr></thead>
+            <tbody>
+              <tr><td>Local API</td><td><code>/api/chat</code>, <code>/api/generate</code>, <code>/api/ps</code>, <code>/api/tags</code> (REST API, loopback only)</td></tr>
+              <tr><td>GPU offload</td><td><code>ollama ps</code> shows size = vram = 23.6GB, gpu=100%</td></tr>
+              <tr><td>Structured output / tool calling</td><td>xgrammar enforces JSON schema constraints; function calling supported</td></tr>
+              <tr><td>KV / prefix cache reuse</td><td>Repeated fixed prefixes in multi-turn chat can hit the prefix cache</td></tr>
+              <tr><td>KV cache quantization</td><td><code>OLLAMA_KV_CACHE_TYPE=q8_0</code></td></tr>
+              <tr><td>Context length</td><td>131072 (128K); Qwen4 supports longer native context, and 48GB memory sets the safe value here</td></tr>
+              <tr><td>Concurrency</td><td><code>OLLAMA_NUM_PARALLEL=1</code>: single request, single concurrency, avoiding doubled KV cache</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="acceleration">
-      <div class="wrap">
+    <section class="stack-section" id="acceleration">      <div class="wrap lang-zh">
         <h2>4. 推理加速与内存技巧</h2>
         <div class="grid cols-2">
           <article class="card">
@@ -151,10 +262,37 @@
           </article>
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>4. Inference acceleration and memory tricks</h2>
+        <div class="grid cols-2">
+          <article class="card">
+            <div class="k">STREAMING PLE</div>
+            <h4>20B N-gram table streamed on demand</h4>
+            <p>Read from SSD in 128 shards, keeping only a ~152 MiB cache in memory:</p>
+            <div class="log">streamed Qwen PLE layers=1 shards_per_layer=128 cache_mib=152</div>
+          </article>
+          <article class="card">
+            <div class="k">MTP</div>
+            <h4>Speculative decoding</h4>
+            <p>A smaller prediction head guesses multiple tokens while the main model verifies them in a batch; <code>speculate_stats</code> acceptance is in the logs.</p>
+          </article>
+          <article class="card">
+            <div class="k">KV CACHE</div>
+            <h4>KV quantization and concurrency control</h4>
+            <p><code>OLLAMA_KV_CACHE_TYPE=q8_0</code>; <code>OLLAMA_NUM_PARALLEL=1</code> prevents concurrent requests from doubling KV cache.</p>
+          </article>
+          <article class="card">
+            <div class="k">CONTEXT</div>
+            <h4>128K safe context</h4>
+            <p>Qwen4 supports longer native context; on a 48GB memory machine we use 131072 to balance long documents with VRAM headroom.</p>
+          </article>
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="deploy-security">
-      <div class="wrap">
+    <section class="stack-section" id="deploy-security">      <div class="wrap lang-zh">
         <h2>5. 服务与安全层：本机守护链路</h2>
         <p>模型跑起来只是第一步。参考部署把「只本机监听、禁用云、启动前体检、运行期看门狗、双模型切换」做成一条可操作的安全链路。</p>
 
@@ -204,10 +342,61 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
           <strong>边界说明：</strong>这些脚本与阈值是作者本机的参考配置，不在仓库内分发。内存水位、swap 阈值与模型体积限制需要按机器内存、系统与所选模型调整；看门狗是资源保护机制，不是 OS 级沙箱或安全隔离证明。
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>5. Service and security layer: local guard chain</h2>
+        <p>Running the model is only the first step. The reference deployment turns loopback binding, cloud disablement, startup preflight, a runtime watchdog, and dual-model switching into an operational safety chain.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>File</th><th>Contents</th></tr></thead>
+            <tbody>
+              <tr><td><code>~/.ollama/qwen4.env</code></td><td><code>OLLAMA_HOST=127.0.0.1:11434</code> (loopback only), <code>OLLAMA_NO_CLOUD=1</code>、<code>OLLAMA_MAX_LOADED_MODELS=2</code>、<code>OLLAMA_NUM_PARALLEL=1</code>、<code>OLLAMA_CONTEXT_LENGTH=131072</code>、<code>OLLAMA_KV_CACHE_TYPE=q8_0</code>、<code>OLLAMA_KEEP_ALIVE=20m</code></td></tr>
+              <tr><td><code>~/.ollama/server.json</code></td><td><code>{"disable_ollama_cloud": true}</code></td></tr>
+              <tr><td><code>~/bin/ollama-safe-start.sh</code></td><td>Startup preflight: port free + memory free ≥30%</td></tr>
+              <tr><td><code>~/bin/qwen4-ctl.sh</code></td><td><code>use qwen4</code> / <code>use qwen3</code> / <code>stop</code> / <code>status</code> / <code>guard-test</code> dual-model switching</td></tr>
+              <tr><td><code>~/bin/qwen4-guard.sh</code></td><td>Background watchdog: every 3 seconds checks memory free, swap delta, model size, and LLM count; any hit runs <code>ollama stop</code> and writes a log</td></tr>
+              <tr><td><code>~/Library/Logs/qwen4/</code></td><td>Service / pull / watchdog logs</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Watchdog trigger conditions</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Check</th><th>Threshold</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td>Memory free</td><td>&lt; 10% (checked every 3s)</td><td rowspan="4">Automatically unload with <code>ollama stop</code> and log to <code>guard.log</code></td></tr>
+              <tr><td>Swap delta vs baseline</td><td>&gt; 8 GB</td></tr>
+              <tr><td>Total loaded model size</td><td>&gt; 36 GB</td></tr>
+              <tr><td>Resident LLM count</td><td>&gt; 1</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong>Safety chain order:</strong> loopback only on <code>127.0.0.1</code> → disable Ollama Cloud → startup check of port free and memory free ≥30% → runtime checks every 3s for memory / swap / model size / LLM count → auto-unload on anomaly → switch or stop between qwen4 and qwen3 via <code>qwen4-ctl.sh</code>.
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">Reference environment variables · ~/.ollama/qwen4.env</div>
+          <pre><code>OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_NO_CLOUD=1
+OLLAMA_MAX_LOADED_MODELS=2
+OLLAMA_NUM_PARALLEL=1
+OLLAMA_CONTEXT_LENGTH=131072
+OLLAMA_KV_CACHE_TYPE=q8_0
+OLLAMA_KEEP_ALIVE=20m</code></pre>
+        </div>
+
+        <div class="callout warn">
+          <strong>Scope note:</strong> These scripts and thresholds are the author's reference local configuration and are not bundled in the repository. Memory levels, swap thresholds, and model size limits should be adjusted to your memory, OS, and model; the watchdog is a resource guard, not an OS sandbox or security-isolation proof.
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="application">
-      <div class="wrap">
+    <section class="stack-section" id="application">      <div class="wrap lang-zh">
         <h2>6. 上层应用：local-agent 工作台</h2>
         <div class="table-wrap">
           <table>
@@ -222,10 +411,26 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
           </table>
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>6. Application layer: local-agent workbench</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Layer</th><th>Technique</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Backend</td><td>Python FastAPI + Uvicorn（<code>127.0.0.1:8000</code>）</td><td>SSE streams <code>meta</code> / <code>thinking</code> / <code>token</code> / <code>citation</code> / <code>done</code>; automatic intent routing; background job worker</td></tr>
+              <tr><td>Frontend</td><td>React 18 + Vite + TypeScript + Ant Design</td><td>Chat page supports presets and four thinking levels (<code>off / low / high / xhigh</code>), streaming thinking, citations, and execution records</td></tr>
+              <tr><td>Persistence</td><td>SQLite（<code>data/studio.db</code>）</td><td>Stores conversations and thinking, documents, image metadata, jobs, project memory, and run events; precheck and rule studio use separate SQLite files</td></tr>
+              <tr><td>Knowledge retrieval</td><td>bge-m3 + LanceDB + SQLite FTS5</td><td>Dense vectors + Chinese bigram recall with RRF fusion; citations jump back to source text</td></tr>
+              <tr><td>Coexisting local models</td><td>qwen4 (primary) / qwen3:14b (9.3GB fallback) / bge-m3 (1.2GB retrieval)</td><td>Multiple models can coexist on disk; only one LLM is resident at a time</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    
     </section>
 
-    <section class="stack-section" id="status">
-      <div class="wrap">
+    <section class="stack-section" id="status">      <div class="wrap lang-zh">
         <h2>7. 当前实测状态</h2>
         <p>单机实测快照（2026-12-22，Apple Silicon / 48GB 内存 / macOS）：</p>
         <div class="grid cols-4">
@@ -241,11 +446,29 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
           <strong>结果边界：</strong>以上是单台机器、单个模型、单次配置的实测结果，不代表所有硬件、系统负载或输入长度下的性能与稳定性保证。模型权重不随仓库分发，请按自己的显存/内存与任务选择量化版本和上下文长度。
         </div>
       </div>
+    
+      <div class="wrap lang-en">
+        <h2>7. Current measured status</h2>
+        <p>Single-machine snapshot (2026-12-22, Apple Silicon / 48GB memory / macOS):</p>
+        <div class="grid cols-4">
+          <div class="card stat"><b>23.6 GB</b><span>Model resident · 100% GPU</span></div>
+          <div class="card stat"><b>131072</b><span>Context length</span></div>
+          <div class="card stat"><b>23%</b><span>Memory free</span></div>
+          <div class="card stat"><b>70–100 tok/s</b><span>Generation speed (example ~81 tok/s)</span></div>
+        </div>
+        <p style="margin-top: 12px;">
+          Speed example: explaining MoE in three sentences took ~150 tokens / 1.85s ≈ 81 tok/s; watchdog running.
+        </p>
+        <div class="callout warn">
+          <strong>Result boundaries:</strong> The numbers above are measurements on one machine, one model, and one configuration; they do not guarantee performance or stability across all hardware, system loads, or input lengths. Model weights are not distributed with the repository; choose quantization and context length for your own VRAM/memory and workload.
+        </div>
+      </div>
+    
     </section>
-  </main>
+    </main>
 
   <footer>
-    <div class="wrap footer-inner">
+    <div class="wrap footer-inner lang-zh">
       <span>local-agent · MIT License · Developer Alpha · 本地优先</span>
       <div class="footer-links">
         <a href="index.html">首页</a>
@@ -255,7 +478,18 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
         <a href="https://github.com/allenwei777/local-agent/releases" target="_blank" rel="noopener">Releases</a>
       </div>
     </div>
+    <div class="wrap footer-inner lang-en">
+      <span>local-agent · MIT License · Developer Alpha · Local-first</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#architecture">Architecture</a>
+        <a href="#deploy-security">Deployment safety</a>
+        <a href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/allenwei777/local-agent/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
   </footer>
-  <script src="assets/site.js?v=1" defer></script>
+
+  <script src="assets/site.js?v=2" defer></script>
 </body>
 </html>

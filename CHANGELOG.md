@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Documentation and packaging
+- Added dark/light theme switching and Chinese/English switching to both GitHub Pages pages,
+  with localStorage persistence, system preference fallback, bilingual titles/descriptions,
+  light-theme terminal contrast, and mobile-safe header controls.
 - Added CI and release badges to both READMEs plus a rule-studio interface preview (also in
   `README.html`); reworded Aim 2 docs to remove the internal-knowledge-base reference.
 - Added MIT license/repository metadata to `frontend/package.json` and

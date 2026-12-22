@@ -1,36 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>local-agent — 本地优先的开源 RAG + Agent 工作台</title>
   <meta name="description" content="local-agent 是本地优先、运行时无需云 API 的开源 RAG + Agent 工作台。Qwen4 MoE + NVFP4 + Ollama/MLX，FastAPI + React/Ant Design + SQLite/LanceDB。" />
   <meta name="theme-color" content="#101010" />
+  <script>
+    (function () {
+      try {
+        var d = document.documentElement;
+        var t = localStorage.getItem('local-agent-site-theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        d.dataset.theme = t;
+        var l = localStorage.getItem('local-agent-site-lang');
+        if (l !== 'zh' && l !== 'en') {
+          l = (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+        }
+        d.dataset.lang = l;
+        d.lang = l === 'en' ? 'en' : 'zh-CN';
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" href="assets/favicon.svg?v=1" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/style.css?v=voltagent1" />
+  <link rel="stylesheet" href="assets/style.css?v=theme2" />
 </head>
-<body>
+<body data-page="index">
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="local-agent 首页">
+      <a class="brand" href="index.html" aria-label="local-agent">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M5.5 7.5 10 12l-4.5 4.5M12.5 16.5h6" /></svg>
         </span>
         <span class="brand-name">local-agent<span class="brand-dot">.</span></span>
       </a>
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
-        <span></span><span></span><span></span>
-      </button>
       <nav class="nav" id="site-nav" aria-label="主导航">
-        <a class="active" href="index.html">概览</a>
-        <a href="#architecture">架构</a>
-        <a href="#stack">技术栈</a>
-        <a href="stack.html">全链路</a>
-        <a href="#security">部署安全</a>
-        <a href="#quickstart">快速开始</a>
-        <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener">文档 ↗</a>
-        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+        <a class="active" href="index.html"><span class="lang-zh">概览</span><span class="lang-en">Overview</span></a>
+        <a href="#architecture"><span class="lang-zh">架构</span><span class="lang-en">Architecture</span></a>
+        <a href="#stack"><span class="lang-zh">技术栈</span><span class="lang-en">Stack</span></a>
+        <a href="stack.html"><span class="lang-zh">全链路</span><span class="lang-en">Full stack</span></a>
+        <a href="#security"><span class="lang-zh">部署安全</span><span class="lang-en">Safety</span></a>
+        <a href="#quickstart"><span class="lang-zh">快速开始</span><span class="lang-en">Quick start</span></a>
+        <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener"><span class="lang-zh">文档 ↗</span><span class="lang-en">Docs ↗</span></a>
+        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener"><span class="lang-zh">GitHub 仓库 ↗</span><span class="lang-en">GitHub repo ↗</span></a>
       </nav>
+      <div class="header-tools">
+        <button type="button" class="tool-btn" id="theme-toggle" aria-label="切换主题 / Toggle theme">
+          <span class="theme-to-light lang-zh">浅色</span>
+          <span class="theme-to-light lang-en">Light</span>
+          <span class="theme-to-dark lang-zh">深色</span>
+          <span class="theme-to-dark lang-en">Dark</span>
+        </button>
+        <button type="button" class="tool-btn" id="lang-toggle" aria-label="切换语言 / Switch language">
+          <span class="lang-zh">EN</span>
+          <span class="lang-en">中文</span>
+        </button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -38,25 +68,48 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <div class="announce"><span class="dot"></span>v0.1.0-alpha.1 · Developer Alpha · MIT</div>
+          <div class="announce lang-zh"><span class="dot"></span>v0.1.0-alpha.1 · Developer Alpha · MIT</div>
+          <div class="announce lang-en"><span class="dot"></span>v0.1.0-alpha.1 · Developer Alpha · MIT</div>
           <h1>local-agent</h1>
-          <p class="hero-tagline">本地优先、运行时无需云 API 的开源 RAG + Agent 工作台</p>
-          <p class="lead">
-            聊天、资料知识库、带来源回答与受控工具执行，全部运行在自己的电脑上。
-            主力配置采用 Qwen4-35B-A3B（NVFP4）与 Apple MLX/Metal 100% GPU 卸载，
-            后端 FastAPI + SQLite，前端 React + Ant Design。
-          </p>
-          <div class="hero-actions">
-            <a class="btn primary" href="stack.html">查看完整技术栈 →</a>
-            <a class="btn" href="#quickstart">快速开始</a>
-            <a class="btn ghost" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+          <div class="lang-zh">
+            <p class="hero-tagline">本地优先、运行时无需云 API 的开源 RAG + Agent 工作台</p>
+            <p class="lead">
+              聊天、资料知识库、带来源回答与受控工具执行，全部运行在自己的电脑上。
+              主力配置采用 Qwen4-35B-A3B（NVFP4）与 Apple MLX/Metal 100% GPU 卸载，
+              后端 FastAPI + SQLite，前端 React + Ant Design。
+            </p>
+            <div class="hero-actions">
+              <a class="btn primary" href="stack.html">查看完整技术栈 →</a>
+              <a class="btn" href="#quickstart">快速开始</a>
+              <a class="btn ghost" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+            </div>
+            <div class="hero-meta">
+              <span>Qwen4-35B-A3B</span>
+              <span>NVFP4</span>
+              <span>Ollama + Apple MLX</span>
+              <span>FastAPI</span>
+              <span>React · Ant Design</span>
+            </div>
           </div>
-          <div class="hero-meta">
-            <span>Qwen4-35B-A3B</span>
-            <span>NVFP4</span>
-            <span>Ollama + Apple MLX</span>
-            <span>FastAPI</span>
-            <span>React · Ant Design</span>
+          <div class="lang-en">
+            <p class="hero-tagline">A local-first, open-source RAG + Agent workbench that runs without cloud APIs at runtime</p>
+            <p class="lead">
+              Chat, document knowledge bases, sourced answers, and controlled tool execution all run on your own computer.
+              The reference setup uses Qwen4-35B-A3B (NVFP4) with Apple MLX/Metal 100% GPU offload,
+              a FastAPI + SQLite backend, and a React + Ant Design frontend.
+            </p>
+            <div class="hero-actions">
+              <a class="btn primary" href="stack.html">View full stack →</a>
+              <a class="btn" href="#quickstart">Quick start</a>
+              <a class="btn ghost" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub repo ↗</a>
+            </div>
+            <div class="hero-meta">
+              <span>Qwen4-35B-A3B</span>
+              <span>NVFP4</span>
+              <span>Ollama + Apple MLX</span>
+              <span>FastAPI</span>
+              <span>React · Ant Design</span>
+            </div>
           </div>
         </div>
 
@@ -64,27 +117,39 @@
           <div class="browser-frame">
             <div class="browser-bar">
               <span class="browser-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span class="browser-addr">http://127.0.0.1:8000 — 新对话</span>
+              <span class="browser-addr"><span class="lang-zh">http://127.0.0.1:8000 — 新对话</span><span class="lang-en">http://127.0.0.1:8000 — New chat</span></span>
               <span class="browser-tag">LOCAL</span>
             </div>
-            <img src="assets/preview-home.png?v=2" width="1440" height="1000" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" />
+            <img src="assets/preview-home.png?v=2" width="1440" height="1000" alt="local-agent new chat home" />
           </div>
-          <p class="hero-note">真实界面预览 · 隔离空数据库，无历史会话</p>
+          <p class="hero-note"><span class="lang-zh">真实界面预览 · 隔离空数据库，无历史会话</span><span class="lang-en">Real UI preview · isolated empty database, no chat history</span></p>
         </div>
       </div>
 
       <div class="wrap">
         <div class="stats-strip">
-          <div class="stat-item"><b>35B<small>MoE</small></b><span>24 层 × 256 路由专家 · 每 token 激活约 3B</span></div>
-          <div class="stat-item"><b>23.6<small>GB</small></b><span>NVFP4 常驻显存 · 100% GPU 卸载</span></div>
-          <div class="stat-item"><b>128K</b><span>安全上下文 · 单请求单并发</span></div>
-          <div class="stat-item"><b>0<small>云 API</small></b><span>运行时完全本机 · 无遥测</span></div>
+          <div class="stat-item">
+            <b>35B<small>MoE</small></b>
+            <span><span class="lang-zh">24 层 × 256 路由专家 · 每 token 激活约 3B</span><span class="lang-en">24 layers × 256 routed experts · ~3B active per token</span></span>
+          </div>
+          <div class="stat-item">
+            <b>23.6<small>GB</small></b>
+            <span><span class="lang-zh">NVFP4 常驻显存 · 100% GPU 卸载</span><span class="lang-en">NVFP4 resident VRAM · 100% GPU offload</span></span>
+          </div>
+          <div class="stat-item">
+            <b>128K</b>
+            <span><span class="lang-zh">安全上下文 · 单请求单并发</span><span class="lang-en">Safe context length · single request, single concurrency</span></span>
+          </div>
+          <div class="stat-item">
+            <b>0<small><span class="lang-zh">云 API</span><span class="lang-en">cloud APIs</span></small></b>
+            <span><span class="lang-zh">运行时完全本机 · 无遥测</span><span class="lang-en">Fully local runtime · no telemetry</span></span>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="section" id="why">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="section-head">
           <span class="num">01 · WHY</span>
           <h2>为什么是 local-agent</h2>
@@ -92,49 +157,73 @@
         </div>
         <div class="bento-grid">
           <article class="bento-card">
-            <div class="bento-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg>
-            </div>
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg></div>
             <div class="mono-tag">Local-first</div>
             <h4>数据不出本机</h4>
             <p>模型、向量、会话与文件都存在本机；服务只监听 127.0.0.1，运行时没有云 API 依赖。</p>
           </article>
           <article class="bento-card">
-            <div class="bento-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg>
-            </div>
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg></div>
             <div class="mono-tag">Grounded</div>
             <h4>回答可追溯</h4>
             <p>LanceDB 向量 + SQLite FTS5 中文二元词召回，RRF 融合；引用随历史保存并可跳回原文。</p>
           </article>
           <article class="bento-card">
-            <div class="bento-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M6 5h12v14H6zM9.5 9l2 2-2 2M13 13h3" /></svg>
-            </div>
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 5h12v14H6zM9.5 9l2 2-2 2M13 13h3" /></svg></div>
             <div class="mono-tag">Auditable</div>
             <h4>执行与解释分离</h4>
             <p>Agent 工具调用、任务事件与终端操作单独持久化；模型说“做过了”不等于真的执行成功。</p>
           </article>
           <article class="bento-card">
-            <div class="bento-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 4 5 7v5c0 4.2 2.8 7 7 8 4.2-1 7-3.8 7-8V7l-7-3Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg>
-            </div>
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 5 7v5c0 4.2 2.8 7 7 8 4.2-1 7-3.8 7-8V7l-7-3Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg></div>
             <div class="mono-tag">Bounded</div>
             <h4>受控的边界</h4>
             <p>聊天与任务中心工具只读；需要 shell 时使用单独人工确认的 AI 终端，并明确告知无沙箱风险。</p>
           </article>
         </div>
       </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <span class="num">01 · WHY</span>
+          <h2>Why local-agent</h2>
+          <p>Model inference, conversations, knowledge bases, and tool execution all stay on your machine. Answers carry citations that jump back to sources, and execution records stay separate from model explanations. No cloud API, telemetry, or contribution-rate collection.</p>
+        </div>
+        <div class="bento-grid">
+          <article class="bento-card">
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg></div>
+            <div class="mono-tag">Local-first</div>
+            <h4>Data never leaves your machine</h4>
+            <p>Models, vectors, conversations, and files all stay local; the service binds to 127.0.0.1 only and has no cloud API dependency at runtime.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg></div>
+            <div class="mono-tag">Grounded</div>
+            <h4>Answers you can trace</h4>
+            <p>LanceDB vectors plus SQLite FTS5 Chinese bigram recall with RRF fusion; citations persist with history and jump back to the source text.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 5h12v14H6zM9.5 9l2 2-2 2M13 13h3" /></svg></div>
+            <div class="mono-tag">Auditable</div>
+            <h4>Execution separated from explanation</h4>
+            <p>Agent tool calls, job events, and terminal actions are persisted separately; “it was done” from the model never counts as real execution.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 5 7v5c0 4.2 2.8 7 7 8 4.2-1 7-3.8 7-8V7l-7-3Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg></div>
+            <div class="mono-tag">Bounded</div>
+            <h4>Clear security boundaries</h4>
+            <p>Chat and task-center tools are read-only; shells go through the separately confirmed AI terminal, with the no-sandbox risk stated up front.</p>
+          </article>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="architecture">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="section-head">
           <span class="num">02 · Architecture</span>
           <h2>一套跑在本机的完整链路</h2>
           <p>应用层与本地推理层通过本机回环连接；业务数据在 SQLite，向量索引在 LanceDB，模型由 Ollama 托管，GPU 交给 Apple MLX/Metal。</p>
         </div>
-
         <div class="arch-flow">
           <div class="arch-lane">
             <div class="lane-title"><i aria-hidden="true"></i>应用工作台 · 127.0.0.1</div>
@@ -154,11 +243,7 @@
               <p>SQLite 保存会话、图片元数据、文档、任务、记忆与运行事件；<code>bge-m3</code> 嵌入 + LanceDB 向量 + FTS5 检索。</p>
             </div>
           </div>
-
-          <div class="arch-connector" aria-hidden="true">
-            <span>HTTP<br />+ SSE</span>
-          </div>
-
+          <div class="arch-connector" aria-hidden="true"><span>HTTP<br />+ SSE</span></div>
           <div class="arch-lane">
             <div class="lane-title"><i aria-hidden="true"></i>本地推理 · 127.0.0.1:11434</div>
             <div class="layer">
@@ -178,139 +263,191 @@
             </div>
           </div>
         </div>
-
         <div class="chain-banner">
           <span><strong>安全链路：</strong>仅监听本机 → 禁用云端 → 启动前体检 → 运行期看门狗 → 异常自动卸载模型</span>
           <a href="stack.html#deploy-security">查看部署安全细节 →</a>
         </div>
       </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <span class="num">02 · Architecture</span>
+          <h2>One complete chain, running locally</h2>
+          <p>The application layer talks to local inference over loopback. Business data lives in SQLite, the vector index in LanceDB, the model is served by Ollama, and the GPU runs through Apple MLX/Metal.</p>
+        </div>
+        <div class="arch-flow">
+          <div class="arch-lane">
+            <div class="lane-title"><i aria-hidden="true"></i>Application · 127.0.0.1</div>
+            <div class="layer">
+              <span class="lk">Web · React 18 + TypeScript + Vite + Ant Design</span>
+              <strong>Single-sidebar workbench</strong>
+              <p>Chat / knowledge base / rule studio / material precheck / AI terminal / browser reader / task center; SSE renders thinking and citations.</p>
+            </div>
+            <div class="layer">
+              <span class="lk">API · FastAPI + Uvicorn · :8000</span>
+              <strong>Local service and workflows</strong>
+              <p>SSE streams <code>meta</code> / <code>thinking</code> / <code>token</code> / <code>citation</code> / <code>done</code>; automatic intent routing; background job worker.</p>
+            </div>
+            <div class="layer">
+              <span class="lk">Data · SQLite + LanceDB + FTS5</span>
+              <strong>Conversations, knowledge, evidence</strong>
+              <p>SQLite stores conversations, image metadata, documents, jobs, memory, and run events; <code>bge-m3</code> embeddings + LanceDB vectors + FTS5 retrieval.</p>
+            </div>
+          </div>
+          <div class="arch-connector" aria-hidden="true"><span>HTTP<br />+ SSE</span></div>
+          <div class="arch-lane">
+            <div class="lane-title"><i aria-hidden="true"></i>Local inference · 127.0.0.1:11434</div>
+            <div class="layer">
+              <span class="lk">Runtime · Ollama 0.40.25 + Apple MLX / Metal</span>
+              <strong>Local inference service</strong>
+              <p><code>/api/chat</code>, <code>/api/generate</code>, <code>/api/ps</code>, <code>/api/tags</code>; cloud disabled; xgrammar structured output and tool calling.</p>
+            </div>
+            <div class="layer">
+              <span class="lk">Model · Qwen4-35B-A3B · NVFP4</span>
+              <strong>Sparse MoE + hybrid attention</strong>
+              <p>24 layers × 256 routed experts + 1 shared expert, ~3B active per token; native multimodal input and four thinking levels; 128K context.</p>
+            </div>
+            <div class="layer">
+              <span class="lk">Acceleration · Streaming PLE · MTP · KV q8_0</span>
+              <strong>Engineered for 48GB memory</strong>
+              <p>20B N-gram embedding table streamed from 128 shards with a 152 MiB memory cache; MTP speculative decoding; single request, single concurrency.</p>
+            </div>
+          </div>
+        </div>
+        <div class="chain-banner">
+          <span><strong>Safety chain:</strong> loopback only → cloud disabled → startup preflight → runtime watchdog → auto-unload on anomaly</span>
+          <a href="stack.html#deploy-security">See deployment safety details →</a>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="stack">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="section-head">
           <span class="num">03 · Tech stack</span>
           <h2>公开开源栈，每一层都可核查</h2>
           <p>不是“调个 API 套壳”：模型、量化、推理引擎、加速技巧、数据层与守护脚本都在本机闭环。</p>
         </div>
-
         <div class="stack-grid">
           <article class="stack-card">
             <span class="tag">Model</span>
             <h3>Qwen4-35B-A3B</h3>
             <p>稀疏 MoE 主模型，NVFP4 4bit 量化，原生文本 + 图像输入与四档思考。</p>
-            <ul class="tag-list">
-              <li>NVFP4 · 35GB 磁盘</li>
-              <li>PLE · 20B N-gram</li>
-              <li>Gated DeltaNet + QSA</li>
-              <li>MTP 投机解码</li>
-            </ul>
+            <ul class="tag-list"><li>NVFP4 · 35GB 磁盘</li><li>PLE · 20B N-gram</li><li>Gated DeltaNet + QSA</li><li>MTP 投机解码</li></ul>
           </article>
           <article class="stack-card">
             <span class="tag">Inference</span>
             <h3>Ollama + Apple MLX</h3>
             <p>本机 127.0.0.1:11434，Apple Silicon 上 100% GPU 卸载，100% 本地推理。</p>
-            <ul class="tag-list">
-              <li>Ollama 0.40.25</li>
-              <li>MLX 0.32.5 · Metal 4</li>
-              <li>xgrammar</li>
-              <li>prefix cache</li>
-            </ul>
+            <ul class="tag-list"><li>Ollama 0.40.25</li><li>MLX 0.32.5 · Metal 4</li><li>xgrammar</li><li>prefix cache</li></ul>
           </article>
           <article class="stack-card">
             <span class="tag">Application</span>
             <h3>FastAPI + React / Ant Design</h3>
             <p>后端 SSE 流式推送，前端单侧栏工作台；SQLite 持久化，检索走 LanceDB + FTS5。</p>
-            <ul class="tag-list">
-              <li>React 18 · Vite</li>
-              <li>TypeScript</li>
-              <li>SQLite</li>
-              <li>bge-m3 · LanceDB</li>
-            </ul>
+            <ul class="tag-list"><li>React 18 · Vite</li><li>TypeScript</li><li>SQLite</li><li>bge-m3 · LanceDB</li></ul>
           </article>
           <article class="stack-card">
             <span class="tag">Deployment safety</span>
             <h3>本机守护链路</h3>
             <p>loopback 监听、禁用云、启动体检与运行期看门狗，异常自动卸载模型。</p>
-            <ul class="tag-list">
-              <li>OLLAMA_NO_CLOUD=1</li>
-              <li>内存空闲 &lt;10% 卸载</li>
-              <li>swap 增量 &gt;8GB</li>
-              <li>单 LLM 驻留</li>
-            </ul>
+            <ul class="tag-list"><li>OLLAMA_NO_CLOUD=1</li><li>内存空闲 &lt;10% 卸载</li><li>swap 增量 &gt;8GB</li><li>单 LLM 驻留</li></ul>
           </article>
         </div>
-
         <div class="stack-foot">
           <span>完整链路（模型结构、量化、MLX、流式 PLE、MTP、看门狗脚本与本机实测）见技术栈详情页。</span>
           <a class="text-link" href="stack.html">打开技术栈全链路 →</a>
         </div>
       </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <span class="num">03 · Tech stack</span>
+          <h2>An open stack where every layer is verifiable</h2>
+          <p>Not an API wrapper: model, quantization, inference engine, acceleration tricks, data layer, and guard scripts all close the loop locally.</p>
+        </div>
+        <div class="stack-grid">
+          <article class="stack-card">
+            <span class="tag">Model</span>
+            <h3>Qwen4-35B-A3B</h3>
+            <p>Sparse MoE main model with NVFP4 4-bit quantization, native text + image input, and four thinking levels.</p>
+            <ul class="tag-list"><li>NVFP4 · 35GB disk</li><li>PLE · 20B N-gram</li><li>Gated DeltaNet + QSA</li><li>MTP speculative decoding</li></ul>
+          </article>
+          <article class="stack-card">
+            <span class="tag">Inference</span>
+            <h3>Ollama + Apple MLX</h3>
+            <p>Local 127.0.0.1:11434, 100% GPU offload on Apple Silicon, 100% local inference.</p>
+            <ul class="tag-list"><li>Ollama 0.40.25</li><li>MLX 0.32.5 · Metal 4</li><li>xgrammar</li><li>prefix cache</li></ul>
+          </article>
+          <article class="stack-card">
+            <span class="tag">Application</span>
+            <h3>FastAPI + React / Ant Design</h3>
+            <p>SSE streaming backend and a single-sidebar React workbench; SQLite persistence with LanceDB + FTS5 retrieval.</p>
+            <ul class="tag-list"><li>React 18 · Vite</li><li>TypeScript</li><li>SQLite</li><li>bge-m3 · LanceDB</li></ul>
+          </article>
+          <article class="stack-card">
+            <span class="tag">Deployment safety</span>
+            <h3>Local guard chain</h3>
+            <p>Loopback binding, cloud disabled, startup preflight, and a runtime watchdog that auto-unloads on anomaly.</p>
+            <ul class="tag-list"><li>OLLAMA_NO_CLOUD=1</li><li>memory free &lt;10% unload</li><li>swap delta &gt;8GB</li><li>single LLM resident</li></ul>
+          </article>
+        </div>
+        <div class="stack-foot">
+          <span>Full chain (model architecture, quantization, MLX, streaming PLE, MTP, watchdog scripts and local measurements) is on the tech-stack page.</span>
+          <a class="text-link" href="stack.html">Open full tech stack →</a>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="security">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="section-head">
           <span class="num">04 · Deployment safety</span>
           <h2>本地优先，也要边界清楚</h2>
           <p>从网络监听、启动体检到运行期看门狗，再到执行类能力的人工确认，安全链路覆盖整个本机部署。</p>
         </div>
-
         <div class="pipeline">
-          <article class="pipeline-step">
-            <span class="step-num">01</span>
-            <h4>只监听本机</h4>
-            <p><code>OLLAMA_HOST=127.0.0.1:11434</code>，FastAPI 只绑定 127.0.0.1；不暴露公网。</p>
-          </article>
-          <article class="pipeline-step">
-            <span class="step-num">02</span>
-            <h4>禁用云端模型</h4>
-            <p><code>OLLAMA_NO_CLOUD=1</code> 与 <code>server.json</code> 中 <code>disable_ollama_cloud: true</code> 双保险。</p>
-          </article>
-          <article class="pipeline-step">
-            <span class="step-num">03</span>
-            <h4>启动前体检</h4>
-            <p><code>ollama-safe-start.sh</code> 确认端口空闲、内存空闲 ≥30% 后再启动服务。</p>
-          </article>
-          <article class="pipeline-step">
-            <span class="step-num">04</span>
-            <h4>运行期看门狗</h4>
-            <p>每 3 秒检查内存空闲 &lt;10%、swap 增量 &gt;8GB、模型体积 &gt;36GB、LLM 数量 &gt;1，命中即 <code>ollama stop</code>。</p>
-          </article>
-          <article class="pipeline-step">
-            <span class="step-num">05</span>
-            <h4>单 LLM 驻留与切换</h4>
-            <p><code>qwen4-ctl.sh</code> 管理 use qwen4 / use qwen3 / stop / status / guard-test；qwen3 作为轻量备胎，bge-m3 负责检索。</p>
-          </article>
-          <article class="pipeline-step">
-            <span class="step-num">06</span>
-            <h4>执行能力单独确认</h4>
-            <p>聊天与任务中心工具只读；AI 终端人工确认、绑定命令 hash、无 OS 沙箱；浏览器扩展只读且按站点授权。</p>
-          </article>
+          <article class="pipeline-step"><span class="step-num">01</span><h4>只监听本机</h4><p><code>OLLAMA_HOST=127.0.0.1:11434</code>，FastAPI 只绑定 127.0.0.1；不暴露公网。</p></article>
+          <article class="pipeline-step"><span class="step-num">02</span><h4>禁用云端模型</h4><p><code>OLLAMA_NO_CLOUD=1</code> 与 <code>server.json</code> 中 <code>disable_ollama_cloud: true</code> 双保险。</p></article>
+          <article class="pipeline-step"><span class="step-num">03</span><h4>启动前体检</h4><p><code>ollama-safe-start.sh</code> 确认端口空闲、内存空闲 ≥30% 后再启动服务。</p></article>
+          <article class="pipeline-step"><span class="step-num">04</span><h4>运行期看门狗</h4><p>每 3 秒检查内存空闲 &lt;10%、swap 增量 &gt;8GB、模型体积 &gt;36GB、LLM 数量 &gt;1，命中即 <code>ollama stop</code>。</p></article>
+          <article class="pipeline-step"><span class="step-num">05</span><h4>单 LLM 驻留与切换</h4><p><code>qwen4-ctl.sh</code> 管理 use qwen4 / use qwen3 / stop / status / guard-test；qwen3 作为轻量备胎，bge-m3 负责检索。</p></article>
+          <article class="pipeline-step"><span class="step-num">06</span><h4>执行能力单独确认</h4><p>聊天与任务中心工具只读；AI 终端人工确认、绑定命令 hash、无 OS 沙箱；浏览器扩展只读且按站点授权。</p></article>
         </div>
-
         <div class="boundary">
           <span><strong>说明：</strong><code>~/bin/*.sh</code> 与 <code>~/.ollama/*.env</code> 是作者本机的参考部署配置，不在仓库内分发；阈值需按机器内存与模型调整。看门狗是资源保护机制，不是安全隔离证明。</span>
           <a href="stack.html#deploy-security">查看配置与阈值 →</a>
         </div>
       </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <span class="num">04 · Deployment safety</span>
+          <h2>Local-first, with clear boundaries</h2>
+          <p>From network binding and startup preflight to a runtime watchdog and explicit confirmation for execution, the safety chain covers the whole local deployment.</p>
+        </div>
+        <div class="pipeline">
+          <article class="pipeline-step"><span class="step-num">01</span><h4>Loopback only</h4><p><code>OLLAMA_HOST=127.0.0.1:11434</code>; FastAPI binds to 127.0.0.1 only, never the public network.</p></article>
+          <article class="pipeline-step"><span class="step-num">02</span><h4>Cloud models disabled</h4><p><code>OLLAMA_NO_CLOUD=1</code> plus <code>disable_ollama_cloud: true</code> in <code>server.json</code>.</p></article>
+          <article class="pipeline-step"><span class="step-num">03</span><h4>Startup preflight</h4><p><code>ollama-safe-start.sh</code> checks that the port is free and memory free ≥30% before starting.</p></article>
+          <article class="pipeline-step"><span class="step-num">04</span><h4>Runtime watchdog</h4><p>Every 3s: memory free &lt;10%, swap delta &gt;8GB, model size &gt;36GB, or LLM count &gt;1 triggers <code>ollama stop</code>.</p></article>
+          <article class="pipeline-step"><span class="step-num">05</span><h4>Single LLM resident and switching</h4><p><code>qwen4-ctl.sh</code> handles use qwen4 / use qwen3 / stop / status / guard-test; qwen3 is the lightweight fallback, bge-m3 handles retrieval.</p></article>
+          <article class="pipeline-step"><span class="step-num">06</span><h4>Execution needs explicit confirmation</h4><p>Chat and task-center tools are read-only; the AI terminal requires confirmation, binds the command hash, and has no OS sandbox; the browser extension is read-only and per-site authorized.</p></article>
+        </div>
+        <div class="boundary">
+          <span><strong>Note:</strong> <code>~/bin/*.sh</code> and <code>~/.ollama/*.env</code> are the author's reference local deployment configuration, not bundled in the repository; adjust thresholds to your memory and model. The watchdog is a resource guard, not a security-isolation proof.</span>
+          <a href="stack.html#deploy-security">See configuration and thresholds →</a>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="quickstart">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="section-head">
           <span class="num">05 · Quick start</span>
           <h2>三分钟，本机跑起来</h2>
           <p>前置：Python 3.11–3.14、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网；安装后的应用请求走本机。</p>
         </div>
-
         <div class="qs-grid">
           <div class="code-card">
-            <div class="code-head">
-              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="label">Terminal 1 · 安装并启动本地模型服务</span>
-              <button type="button" class="copy-btn" data-copy>复制</button>
-            </div>
+            <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">Terminal 1 · 安装并启动本地模型服务</span><button type="button" class="copy-btn" data-copy><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button></div>
             <pre><code>git clone https://github.com/allenwei777/local-agent.git
 cd local-agent
 cp .env.example .env
@@ -318,42 +455,54 @@ bash scripts/setup.sh
 bash scripts/ollama.sh serve</code></pre>
           </div>
           <div class="code-card">
-            <div class="code-head">
-              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="label">Terminal 2 · 下载模型并启动工作台</span>
-              <button type="button" class="copy-btn" data-copy>复制</button>
-            </div>
+            <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">Terminal 2 · 下载模型并启动工作台</span><button type="button" class="copy-btn" data-copy><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button></div>
             <pre><code>bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh
 # 打开 http://127.0.0.1:8000/</code></pre>
           </div>
         </div>
-
         <ol class="steps">
-          <li>
-            <span class="step-index">01 · Knowledge</span>
-            <strong>问文档：</strong>导入 <code>examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。
-          </li>
-          <li>
-            <span class="step-index">02 · Agent</span>
-            <strong>调工具：</strong>直接要求“帮我计算 (73*4)+8/2”，自动进入 Agent 工具，展开执行记录观察调用过程。
-          </li>
-          <li>
-            <span class="step-index">03 · Optional</span>
-            <strong>试实验：</strong>到「材料预审 · 实验」跑默认合成材料，或到「规则工作台 · Aim 2」粘贴 PRD 体验拆规则与确认版本。
-          </li>
+          <li><span class="step-index">01 · Knowledge</span><strong>问文档：</strong>导入 <code>examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。</li>
+          <li><span class="step-index">02 · Agent</span><strong>调工具：</strong>直接要求“帮我计算 (73*4)+8/2”，自动进入 Agent 工具，展开执行记录观察调用过程。</li>
+          <li><span class="step-index">03 · Optional</span><strong>试实验：</strong>到「材料预审 · 实验」跑默认合成材料，或到「规则工作台 · Aim 2」粘贴 PRD 体验拆规则与确认版本。</li>
         </ol>
-
-        <p class="quick-note">更完整的安装、配置与验证命令见
-          <a href="https://github.com/allenwei777/local-agent#readme" target="_blank" rel="noopener">README</a> 与
-          <a href="https://github.com/allenwei777/local-agent/blob/main/docs/setup.md" target="_blank" rel="noopener">docs/setup.md</a>。
-        </p>
+        <p class="quick-note">更完整的安装、配置与验证命令见 <a href="https://github.com/allenwei777/local-agent#readme" target="_blank" rel="noopener">README</a> 与 <a href="https://github.com/allenwei777/local-agent/blob/main/docs/setup.md" target="_blank" rel="noopener">docs/setup.md</a>。</p>
+      </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <span class="num">05 · Quick start</span>
+          <h2>Running locally in three minutes</h2>
+          <p>Prerequisites: Python 3.11–3.14, Node 20.19+ / 22.12+, official Ollama. Downloading dependencies and weights needs network; after installation, application requests stay local.</p>
+        </div>
+        <div class="qs-grid">
+          <div class="code-card">
+            <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">Terminal 1 · Install and start the local model service</span><button type="button" class="copy-btn" data-copy><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button></div>
+            <pre><code>git clone https://github.com/allenwei777/local-agent.git
+cd local-agent
+cp .env.example .env
+bash scripts/setup.sh
+bash scripts/ollama.sh serve</code></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">Terminal 2 · Download models and start the workbench</span><button type="button" class="copy-btn" data-copy><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button></div>
+            <pre><code>bash scripts/ollama.sh pull qwen3:14b
+bash scripts/ollama.sh pull bge-m3
+bash scripts/start.sh
+# open http://127.0.0.1:8000/</code></pre>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><span class="step-index">01 · Knowledge</span><strong>Ask your docs:</strong> import <code>examples/sample-knowledge.md</code> and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&amp;A with citations.</li>
+          <li><span class="step-index">02 · Agent</span><strong>Call a tool:</strong> ask “compute (73*4)+8/2” — it auto-routes to Agent tools; expand the execution record to inspect the call.</li>
+          <li><span class="step-index">03 · Optional</span><strong>Try experiments:</strong> run the default synthetic material in Material Precheck, or paste a PRD in Rule Studio · Aim 2 to try rule extraction and confirmation.</li>
+        </ol>
+        <p class="quick-note">Full installation, configuration, and verification commands are in <a href="https://github.com/allenwei777/local-agent#readme" target="_blank" rel="noopener">README</a> and <a href="https://github.com/allenwei777/local-agent/blob/main/docs/setup.md" target="_blank" rel="noopener">docs/setup.md</a>.</p>
       </div>
     </section>
 
     <section class="cta-final">
-      <div class="wrap">
+      <div class="wrap lang-zh">
         <div class="cta-card">
           <div>
             <span class="kicker">Get started</span>
@@ -367,11 +516,25 @@ bash scripts/start.sh
           </div>
         </div>
       </div>
+      <div class="wrap lang-en">
+        <div class="cta-card">
+          <div>
+            <span class="kicker">Get started</span>
+            <h2>Bring your AI workbench back to your own machine</h2>
+            <p>MIT-licensed, single-user, no cloud APIs at runtime. Clone the repo and run your local RAG + Agent workbench in minutes.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn primary" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub repo ↗</a>
+            <a class="btn" href="stack.html">Full tech stack →</a>
+            <a class="btn ghost" href="#quickstart">Quick start</a>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap footer-inner">
+    <div class="wrap footer-inner lang-zh">
       <span>local-agent · MIT License · Developer Alpha · 本地优先</span>
       <div class="footer-links">
         <a href="stack.html">技术栈</a>
@@ -381,8 +544,18 @@ bash scripts/start.sh
         <a href="https://github.com/allenwei777/local-agent/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
       </div>
     </div>
+    <div class="wrap footer-inner lang-en">
+      <span>local-agent · MIT License · Developer Alpha · Local-first</span>
+      <div class="footer-links">
+        <a href="stack.html">Tech stack</a>
+        <a href="stack.html#deploy-security">Deployment safety</a>
+        <a href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/allenwei777/local-agent/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/allenwei777/local-agent/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+      </div>
+    </div>
   </footer>
 
-  <script src="assets/site.js?v=1" defer></script>
+  <script src="assets/site.js?v=2" defer></script>
 </body>
 </html>
