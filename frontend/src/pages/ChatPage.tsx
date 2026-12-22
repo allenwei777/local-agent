@@ -1,13 +1,15 @@
 import SidebarContent from "../components/SidebarContent";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Alert, App, Button, Checkbox, Collapse, Dropdown, Input, InputNumber, List, Modal, Popover, Progress,
   Select, Slider, Switch, Tag, Tooltip, Typography,
 } from "antd";
 import type { MenuProps } from "antd";
 import {
-  CloseOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ExportOutlined, LoadingOutlined,
-  PaperClipOutlined, PictureOutlined, PlusOutlined, RightOutlined, SettingOutlined, StopOutlined,
+  ArrowUpOutlined, BulbOutlined, CalculatorOutlined, CloseOutlined, CodeOutlined, DeleteOutlined,
+  EditOutlined, EllipsisOutlined, ExportOutlined, FileTextOutlined, LoadingOutlined, PictureOutlined,
+  PlusOutlined, RightOutlined, SettingOutlined, StopOutlined, ThunderboltOutlined,
 } from "@ant-design/icons";
 import { deleteChat, getChat, getModels, listChats, listDocuments, memoryApi, renameChat, uploadDocument, uploadDocuments, uploadImage } from "../api/client";
 import { streamChat } from "../api/sse";
@@ -49,6 +51,37 @@ const PRESETS: { value: string; label: string; effort: Effort; maxOutput: number
   { value: "balanced", label: "均衡（高思考 / 16K / 0.3）", effort: "high", maxOutput: 16384, temperature: 0.3 },
   { value: "deep", label: "精研（高思考 / 32K / 0.2）", effort: "high", maxOutput: 32768, temperature: 0.2 },
   { value: "code", label: "代码（高思考 / 32K / 0.1）", effort: "high", maxOutput: 32768, temperature: 0.1 },
+];
+type HomeScenario = {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  effort: Effort;
+  maxOutput: number;
+  temperature: number;
+  preset: string;
+  prompt: string;
+  requiresVision?: boolean;
+};
+const HOME_SCENARIOS: HomeScenario[] = [
+  { key: "quick", label: "快速问答", icon: <ThunderboltOutlined />, effort: "off", maxOutput: 8192, temperature: 0.3, preset: "express",
+    prompt: "你好，请用三句话介绍你能帮我做什么。" },
+  { key: "doc", label: "文档问答", icon: <FileTextOutlined />, effort: "high", maxOutput: 16384, temperature: 0.2, preset: "custom",
+    prompt: "请总结这份文档的核心要点，并列出关键结论。" },
+  { key: "vision", label: "识图问答", icon: <PictureOutlined />, effort: "high", maxOutput: 16384, temperature: 0.2, preset: "custom",
+    prompt: "请描述这张图片的内容，并指出其中的关键信息。", requiresVision: true },
+  { key: "code", label: "代码助手", icon: <CodeOutlined />, effort: "high", maxOutput: 32768, temperature: 0.1, preset: "code",
+    prompt: "请审查下面这段代码的问题并给出改进建议：\n" },
+  { key: "deep", label: "深度分析", icon: <BulbOutlined />, effort: "high", maxOutput: 32768, temperature: 0.2, preset: "deep",
+    prompt: "请对下面的问题做深入分析，先列出关键假设，再给出结论：\n" },
+  { key: "calc", label: "计算工具", icon: <CalculatorOutlined />, effort: "off", maxOutput: 8192, temperature: 0.1, preset: "custom",
+    prompt: "帮我计算 128*256 等于多少，并说明计算过程。" },
+];
+const HOME_SUGGESTIONS = [
+  "帮我写一封委婉的催办邮件",
+  "总结我上传文档的核心要点",
+  "帮我算一下 128*256 的结果",
+  "用通俗的话解释什么是 RAG",
 ];
 
 export default function ChatPage() {
@@ -124,7 +157,6 @@ export default function ChatPage() {
   const pending = useRef(false);
   const end = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const imageInput = useRef<HTMLInputElement>(null);
   const docsIndexing = attachedDocs.some(doc => doc.status === "pending" || doc.status === "indexing");
   const currentModelCapabilities = models?.available.find(m => m.name === model)?.capabilities ?? [];
   const supportsVision = currentModelCapabilities.includes("vision");
@@ -159,14 +191,15 @@ export default function ChatPage() {
     return () => clearInterval(timer);
   }, [docsIndexing]);
 
-  const stageFiles = (files: FileList | null) => {
+  const stageFiles = (files: FileList | File[] | null) => {
     if (!files) return;
     const list = Array.from(files);
     if (list.length) { setStagedFiles(list); setMergeDocs(list.length > 1); }
   };
   const cancelStaged = () => { setStagedFiles([]); setDocTitle(""); };
-  const stageImages = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const stageImages = async (files: FileList | File[] | null) => {
+    const selected = Array.from(files ?? []);
+    if (!selected.length) return;
     if (!supportsVision) {
       setError("当前模型不支持图片识别，请切换到标注「识图」的模型（如 qwen4）。");
       return;
@@ -178,7 +211,6 @@ export default function ChatPage() {
     }
     setUploadingImage(true); setError("");
     try {
-      const selected = Array.from(files);
       const uploaded: UploadedImage[] = [];
       for (const file of selected.slice(0, remaining)) {
         uploaded.push(await uploadImage(file));
@@ -195,6 +227,34 @@ export default function ChatPage() {
     } finally {
       setUploadingImage(false);
     }
+  };
+  const isImageFile = (file: File) => file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(file.name);
+  const pickFiles = (files: FileList | null) => {
+    const list = Array.from(files ?? []);
+    if (!list.length) return;
+    const images = list.filter(isImageFile);
+    const docs = list.filter(file => !isImageFile(file));
+    if (docs.length) stageFiles(docs);
+    if (images.length) void stageImages(images);
+  };
+  const focusInput = () => requestAnimationFrame(() => {
+    const element = document.getElementById("chat-input") as HTMLTextAreaElement | null;
+    element?.focus();
+    element?.setSelectionRange(element.value.length, element.value.length);
+  });
+  const applyScenario = (scenario: HomeScenario) => {
+    if (busy) return;
+    if (scenario.requiresVision && !supportsVision) {
+      setError("当前模型不支持图片识别，请切换到标注「识图」的模型（如 qwen4）。");
+      return;
+    }
+    setPreset(scenario.preset);
+    setEffort(scenario.effort);
+    setMaxOutput(scenario.maxOutput);
+    setTemperature(scenario.temperature);
+    setInput(scenario.prompt);
+    focusInput();
+    if (scenario.requiresVision) window.setTimeout(() => fileInput.current?.click(), 60);
   };
   const uploadStaged = async () => {
     if (!stagedFiles.length || uploadingDocs) return;
@@ -531,7 +591,7 @@ export default function ChatPage() {
       ))}
     </aside></SidebarContent>
 
-    <section className="chat">
+    <section className={`chat${!messages.length ? " chat-empty" : ""}`}>
       <header className="work-header">
         <Tooltip title="新开对话">
           <Button type="text" aria-label="新开对话" disabled={busy} icon={<PlusOutlined />}
@@ -557,13 +617,6 @@ export default function ChatPage() {
       {error && <Alert type="error" showIcon closable message={error} onClose={() => setError("")} style={{ margin: "8px 22px 0" }} />}
 
       <div className="messages" aria-live="polite">
-        {!messages.length && (
-          <div className="empty">
-            <h2>local-agent</h2>
-            <p>对话保存在本机。先启动 Ollama 并选择已下载的聊天模型。</p>
-            <p>开启知识库问答后，会基于已导入资料生成引用回答。</p>
-          </div>
-        )}
         {messages.map(message => (
           <div key={message.id} id={`message-${message.id}`} className={`message-anchor ${message.role}`}>
             <MessageBubble message={message}
@@ -599,7 +652,23 @@ export default function ChatPage() {
         />
       )}
 
-      <div className="composer">
+      <div className={`composer${!messages.length ? " composer-hero" : ""}`}>
+        {!messages.length && (
+          <div className="new-chat-hero">
+            <h1>local-agent <span>随时开工</span></h1>
+            <p>本地运行 · 数据不出本机 · 自动判断查资料与调用工具</p>
+          </div>
+        )}
+        {!messages.length && (
+          <div className="new-chat-chips" role="group" aria-label="场景预设">
+            {HOME_SCENARIOS.map(scenario => (
+              <button key={scenario.key} type="button" className="scenario-chip" disabled={busy}
+                onClick={() => applyScenario(scenario)}>
+                <span className="scenario-chip-icon">{scenario.icon}</span>{scenario.label}
+              </button>
+            ))}
+          </div>
+        )}
         {stagedFiles.length > 0 && (
           <div className="attach-tray">
             <div className="attach-files">
@@ -651,31 +720,37 @@ export default function ChatPage() {
           </div>
         )}
 
-        <div className="composer-box">
+        <div className="composer-box"
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); if (!busy) pickFiles(e.dataTransfer.files); }}>
           <Input.TextArea
             id="chat-input"
             aria-label="消息"
             variant="borderless"
             value={input}
             disabled={busy}
+            onPaste={e => {
+              if (e.clipboardData.files.length && !busy) {
+                e.preventDefault();
+                pickFiles(e.clipboardData.files);
+              }
+            }}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-            placeholder="发消息，可附带图片或资料；系统会自动判断是否需要查资料或调用工具"
+            placeholder="发消息，或点击 ＋ 上传资料 / 图片"
             autoSize={{ minRows: 2, maxRows: 8 }}
           />
           <div className="composer-bar">
-            <input ref={fileInput} className="visually-hidden" type="file" multiple accept=".md,.markdown,.txt"
-              disabled={busy || uploadingDocs} onChange={e => { stageFiles(e.target.files); e.target.value = ""; }} />
-            <Button size="small" type="text" icon={<PaperClipOutlined />} disabled={busy || uploadingDocs} onClick={() => fileInput.current?.click()}>资料</Button>
-            <input ref={imageInput} className="visually-hidden" type="file" multiple accept="image/png,image/jpeg,image/webp"
-              disabled={busy || uploadingImage || !supportsVision} onChange={e => { void stageImages(e.target.files); e.target.value = ""; }} />
-            <Button size="small" type="text" icon={<PictureOutlined />} loading={uploadingImage}
-              disabled={busy || uploadingImage || !supportsVision}
-              title={supportsVision ? "上传图片（PNG/JPEG/WebP，最多 6 张）" : "当前模型不支持图片识别"}
-              onClick={() => imageInput.current?.click()}>图片</Button>
-            <Tag className="chip-static">本地电脑</Tag>
-            {docsIndexing && <Tag color="gold" icon={<LoadingOutlined />}>资料索引中</Tag>}
-            <span className="muted">自动判断 · 只读工具</span>
+            <input ref={fileInput} className="visually-hidden" type="file" multiple
+              accept=".md,.markdown,.txt,image/png,image/jpeg,image/webp"
+              disabled={busy || uploadingDocs || uploadingImage}
+              onChange={e => { pickFiles(e.target.files); e.target.value = ""; }} />
+            <Tooltip title={supportsVision ? "上传资料或图片（Markdown / TXT / PNG / JPEG / WebP）" : "上传资料（当前模型不支持图片识别）"}>
+              <Button className="composer-add" type="text" shape="circle" aria-label="上传资料或图片"
+                icon={<PlusOutlined />} loading={uploadingDocs || uploadingImage}
+                disabled={busy || uploadingDocs || uploadingImage}
+                onClick={() => fileInput.current?.click()} />
+            </Tooltip>
             <span className="composer-spacer" />
             <Popover
               open={modelMenuOpen}
@@ -692,14 +767,36 @@ export default function ChatPage() {
               </Button>
             </Popover>
             {busy
-              ? <Button type="primary" danger icon={<StopOutlined />} onClick={() => controller.current?.abort()}>停止</Button>
-              : <Button type="primary" disabled={(!input.trim() && attachedImages.length === 0) || !model || uploadingDocs || uploadingImage || stagedFiles.length > 0 || docsIndexing || (attachedImages.length > 0 && !supportsVision)} onClick={() => void send()}>发送</Button>}
+              ? <Tooltip title="停止生成"><Button type="primary" danger shape="circle" className="composer-send" aria-label="停止生成"
+                  icon={<StopOutlined />} onClick={() => controller.current?.abort()} /></Tooltip>
+              : <Tooltip title="发送（Enter）"><Button type="primary" shape="circle" className="composer-send" aria-label="发送"
+                  icon={<ArrowUpOutlined />}
+                  disabled={(!input.trim() && attachedImages.length === 0) || !model || uploadingDocs || uploadingImage || stagedFiles.length > 0 || docsIndexing || (attachedImages.length > 0 && !supportsVision)}
+                  onClick={() => void send()} /></Tooltip>}
           </div>
         </div>
+        <div className="composer-meta">
+          <span><span className="meta-dot" aria-hidden="true" />本地运行</span>
+          {project && <span>项目：{projects.find(p => p.project_id === project)?.name || project}</span>}
+          <span>自动判断 · 资料检索 / 只读工具</span>
+          {docsIndexing && <span className="composer-indexing"><LoadingOutlined /> 资料索引中</span>}
+          {attachedDocs.length > 0 && <span>资料 {attachedDocs.length} 份</span>}
+          {attachedImages.length > 0 && <span>图片 {attachedImages.length} 张</span>}
+        </div>
+        {!messages.length && (
+          <div className="new-chat-suggestions" aria-label="示例提问">
+            {HOME_SUGGESTIONS.map(text => (
+              <button key={text} type="button" className="suggestion-link" disabled={busy}
+                onClick={() => { setInput(text); focusInput(); }}>
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
 
-    <aside className="chat-summary">
+    <aside className={`chat-summary${messages.length ? "" : " chat-summary-hidden"}`}>
       <header className="summary-heading">对话摘要</header>
       <div className="summary-block">
         <h3>问题目录</h3>
