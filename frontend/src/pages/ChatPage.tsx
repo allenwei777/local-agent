@@ -7,7 +7,7 @@ import {
 import type { MenuProps } from "antd";
 import {
   DeleteOutlined, EditOutlined, EllipsisOutlined, ExportOutlined, LoadingOutlined, PaperClipOutlined,
-  PlusOutlined, SettingOutlined, StopOutlined,
+  PlusOutlined, RightOutlined, SettingOutlined, StopOutlined,
 } from "@ant-design/icons";
 import { deleteChat, getChat, getModels, listChats, listDocuments, memoryApi, renameChat, uploadDocument, uploadDocuments } from "../api/client";
 import { streamChat } from "../api/sse";
@@ -78,6 +78,8 @@ export default function ChatPage() {
   const [usage, setUsage] = useState<{ used: number; budget: number; remaining: number; output_reserved: number; included_turns: number; total_turns: number; trimmed: boolean; context_window?: number; last_prompt_tokens?: number | null; last_completion_tokens?: number | null } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [hoveredModel, setHoveredModel] = useState("");
 
   const [busy, setBusy] = useState(false);
   const usageKey = useRef("");
@@ -309,6 +311,60 @@ export default function ChatPage() {
   };
 
   const activeTitle = conversations.find(c => c.conversation_id === active)?.title || "新对话";
+  const currentEffort: Effort = mode === "agent" ? "off" : effort;
+  const effortLabel = EFFORT_OPTIONS.find(item => item.value === currentEffort)?.label ?? currentEffort;
+  const maxOutputValue = maxOutput === null ? "auto" : String(maxOutput);
+  const maxOutputLabel = MAX_OUTPUT_OPTIONS.find(item => item.value === maxOutputValue)?.label ?? maxOutputValue;
+  const detailModel = models?.available.some(item => item.name === hoveredModel) ? hoveredModel : model;
+  const modelPicker = (
+    <div className="model-picker">
+      <div className="model-picker-list">
+        {(models?.available ?? []).map(item => (
+          <button key={item.name} type="button"
+            className={`model-picker-item${item.name === model ? " selected" : ""}`}
+            onMouseEnter={() => setHoveredModel(item.name)}
+            onClick={() => setModel(item.name)}>
+            <span className="model-picker-check">{item.name === model ? "✓" : ""}</span>
+            <span className="model-picker-name">{item.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="model-picker-detail">
+        <div className="model-picker-detail-title">{detailModel || "选择模型"}</div>
+        <div className="model-picker-meta">当前选择：{model || "—"}{modelMenuOpen && detailModel && detailModel !== model ? "（悬停预览，点击左侧切换）" : ""}</div>
+        <div className="model-picker-section">
+          <div className="model-picker-row">
+            <span>思考强度</span><span className="model-picker-value">{effortLabel}</span>
+          </div>
+          <div className="model-picker-options">
+            {EFFORT_OPTIONS.map(option => (
+              <button key={option.value} type="button"
+                className={`model-picker-option${currentEffort === option.value ? " active" : ""}`}
+                disabled={mode === "agent"}
+                onClick={() => { setEffort(option.value); setPreset("custom"); }}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {mode === "agent" && <small className="muted">Agent 模式固定关闭思考</small>}
+        </div>
+        <div className="model-picker-section">
+          <div className="model-picker-row">
+            <span>输出上限</span><span className="model-picker-value">{maxOutputLabel}</span>
+          </div>
+          <div className="model-picker-options">
+            {MAX_OUTPUT_OPTIONS.map(option => (
+              <button key={option.value} type="button"
+                className={`model-picker-option${maxOutputValue === option.value ? " active" : ""}`}
+                onClick={() => { setMaxOutput(option.value === "auto" ? null : Number(option.value)); setPreset("custom"); }}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
   const windowTokens = usage?.context_window ?? 131072;
   const realPromptTokens = usage?.last_prompt_tokens ?? null;
   const hasRealUsage = realPromptTokens !== null && realPromptTokens > 0;
@@ -534,25 +590,26 @@ export default function ChatPage() {
             <Button size="small" type="text" icon={<PaperClipOutlined />} disabled={busy || uploadingDocs} onClick={() => fileInput.current?.click()}>资料</Button>
             <Tag className="chip-static">本地电脑</Tag>
             <span className="composer-field">
-              <span className="composer-field-label">思考强度</span>
-              <Select aria-label="思考强度" size="small" value={mode === "agent" ? "off" : effort}
-                disabled={busy || mode === "agent"} onChange={v => { setEffort(v); setPreset("custom"); }}
-                style={{ width: 88 }} options={EFFORT_OPTIONS} />
-            </span>
-            <span className="composer-field">
-              <span className="composer-field-label">输出上限</span>
-              <Select aria-label="最大输出" size="small" value={maxOutput === null ? "auto" : String(maxOutput)}
-                disabled={busy} onChange={v => { setMaxOutput(v === "auto" ? null : Number(v)); setPreset("custom"); }}
-                style={{ width: 86 }} options={MAX_OUTPUT_OPTIONS} />
-            </span>
-            <span className="composer-field">
               <span className="composer-field-label">工作模式</span>
               <Select aria-label="输入区工作模式" size="small" value={mode} onChange={v => setMode(v)} style={{ width: 128 }} options={MODES} />
             </span>
             {docsIndexing && <Tag color="gold" icon={<LoadingOutlined />}>资料索引中</Tag>}
             <span className="muted">按需确认 · 只读工具</span>
             <span className="composer-spacer" />
-            <span className="composer-model">{model || "暂无模型"}</span>
+            <Popover
+              open={modelMenuOpen}
+              onOpenChange={open => { setModelMenuOpen(open); if (open) setHoveredModel(model); }}
+              trigger="click"
+              placement="topRight"
+              arrow={false}
+              content={modelPicker}
+            >
+              <Button size="small" type="text" className="model-chip" aria-label="选择模型与生成参数">
+                <span className="model-chip-name">{model || "暂无模型"}</span>
+                <span className="model-chip-meta">{effortLabel} · {maxOutputLabel}</span>
+                <RightOutlined />
+              </Button>
+            </Popover>
             {busy
               ? <Button type="primary" danger icon={<StopOutlined />} onClick={() => controller.current?.abort()}>停止</Button>
               : <Button type="primary" disabled={!input.trim() || !model || uploadingDocs || stagedFiles.length > 0 || (mode === "knowledge" && docsIndexing)} onClick={() => void send()}>发送</Button>}

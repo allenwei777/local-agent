@@ -117,6 +117,27 @@ pre { margin: 0; }
 .composer-spacer { flex: 1; }
 .composer-field { display: inline-flex; align-items: center; gap: 4px; }
 .composer-field-label { font-size: 12px; color: #7a8799; white-space: nowrap; }
+.model-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 300px; padding-inline: 6px; font-size: 12px; color: #526169; }
+.model-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-chip-meta { color: #2d54d0; white-space: nowrap; }
+.model-picker { display: flex; width: 440px; min-height: 200px; }
+.model-picker-list { width: 210px; flex: 0 0 210px; border-right: 1px solid #eef1f6; padding-right: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; }
+.model-picker-item { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; text-align: left; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; color: #1b2a44; }
+.model-picker-item:hover { background: #f4f7fc; }
+.model-picker-item.selected { background: #eef4ff; color: #2d54d0; }
+.model-picker-check { width: 12px; flex: 0 0 12px; color: #2d54d0; }
+.model-picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-picker-detail { flex: 1; min-width: 0; padding: 4px 0 4px 12px; }
+.model-picker-detail-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.model-picker-meta { font-size: 11px; color: #999; margin-bottom: 10px; }
+.model-picker-section { margin-top: 10px; }
+.model-picker-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #526169; margin-bottom: 5px; }
+.model-picker-value { color: #2d54d0; }
+.model-picker-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.model-picker-option { border: 1px solid #dbe2ee; background: #fff; color: #3b4a63; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; line-height: 1.5; }
+.model-picker-option:hover { border-color: #7fa0e8; color: #2d54d0; }
+.model-picker-option.active { background: #2d54d0; border-color: #2d54d0; color: #fff; }
+.model-picker-option:disabled { opacity: .45; cursor: not-allowed; }
 .composer-model { font-size: 12px; color: #888; }
 .chip-static.ant-tag { border: 0; background: #eef4ff; color: #3978e9; border-radius: 20px; margin: 0; }
 .attach-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; margin-bottom: 8px; border: 1px solid #d7deea; border-radius: 10px; background: #f7f9ff; font-size: 12px; }
