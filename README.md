@@ -61,7 +61,7 @@
 **1. 安装**
 
 ```bash
-git clone https://github.com/ww028/local-agent.git
+git clone https://github.com/allenwei777/local-agent.git
 cd local-agent
 cp .env.example .env
 bash scripts/setup.sh

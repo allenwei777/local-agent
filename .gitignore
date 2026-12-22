@@ -26,6 +26,11 @@ lancedb/
 *.gguf
 .ollama/
 
+# --- Local review / tooling artifacts ---
+review-reports/
+.trae-html-share-packages/
+.screenshots/
+
 # --- OS / editor ---
 .DS_Store
 *.log

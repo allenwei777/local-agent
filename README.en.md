@@ -62,7 +62,7 @@ Downloading dependencies and weights requires network; after installation, appli
 **1. Install**
 
 ```bash
-git clone https://github.com/ww028/local-agent.git
+git clone https://github.com/allenwei777/local-agent.git
 cd local-agent
 cp .env.example .env
 bash scripts/setup.sh

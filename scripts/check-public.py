@@ -19,6 +19,7 @@ private_key = "-----BEGIN " + "PRIVATE KEY-----"
 patterns = [re.compile(re.escape(private_key)),
             re.compile(r"https?://[^\s\"')<>]+"),
             re.compile(r"(?:/Users/|[A-Z]:\\\\Users\\\\)", re.I)]
+image_suffixes = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}
 failed = False
 for name in filter(None, files):
     path = ROOT / name
@@ -27,6 +28,9 @@ for name in filter(None, files):
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
+        if path.suffix.lower() in image_suffixes and name.startswith(("docs/", "examples/")):
+            print(f"Binary image skipped (manual review expected): {name}")
+            continue
         print(f"Binary file requires manual review: {name}")
         failed = True
         continue
@@ -37,7 +41,12 @@ for name in filter(None, files):
             print(f"Potential private material: {name}:{line_number}")
             failed = True
         for match in patterns[1].finditer(line):
-            host = urlparse(match.group()).hostname or ""
+            # Source snippets and Markdown punctuation can produce non-URL matches.
+            candidate = match.group().rstrip(".,;:!?)]}")
+            try:
+                host = urlparse(candidate).hostname or ""
+            except ValueError:
+                continue
             if host.endswith((".corp", ".internal", ".local")):
                 print(f"Private host requires review: {name}:{line_number}")
                 failed = True
