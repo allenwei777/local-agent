@@ -21,6 +21,8 @@
   &nbsp;
   <a href="#architecture"><kbd>Architecture</kbd></a>
   &nbsp;
+  <a href="https://allenwei777.github.io/local-agent/"><kbd>Website</kbd></a>
+  &nbsp;
   <a href="README.md"><kbd>中文</kbd></a>
   &nbsp;
   <a href="README.html"><kbd>HTML edition</kbd></a>
@@ -116,6 +118,22 @@ First run:
 | Document parsing | Local text extraction for text/code/structured files and XLSX/DOCX/PPTX/PDF (text only, no OCR) |
 | Business data | SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck and rule studio use separate SQLite files |
 | Retrieval copy | LanceDB dense vectors + SQLite FTS5 |
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Inference model | Qwen4-35B-A3B (MoE, 35B total / ~3B active per token, native multimodal and four thinking levels); NVFP4 quantized: ~35GB on disk, 23.6GB resident; lightweight fallback `qwen3:14b` |
+| Local inference | Ollama 0.40.25 + Apple MLX/Metal, 100% GPU offload; xgrammar structured output / function calling; 128K context, KV cache `q8_0`, streaming PLE, MTP speculative decoding |
+| Embeddings & retrieval | `bge-m3` embeddings + LanceDB vectors + SQLite FTS5 Chinese bigrams with RRF fusion |
+| Backend | Python FastAPI + Uvicorn (127.0.0.1:8000), SSE events meta / thinking / token / citation / done |
+| Frontend | React 18 + TypeScript + Vite + Ant Design |
+| Data & storage | SQLite (conversations, image metadata, documents, jobs, memory, run events) plus local `data/` files; precheck and rule studio use separate SQLite files |
+| Deployment safety | Loopback-only binding, cloud disabled, startup preflight (port + memory), watchdog (memory / swap / model size / LLM count), human-confirmed terminal with no sandbox |
+
+See the [website tech-stack page](https://allenwei777.github.io/local-agent/stack.html) for the full chain
+(model architecture, quantization, MLX, streaming PLE, MTP, watchdog scripts, and local measurements).
+The guard scripts are reference local configuration and are not bundled in the repository.
 
 ## Deep dive
 

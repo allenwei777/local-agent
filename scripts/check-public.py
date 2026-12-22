@@ -28,7 +28,7 @@ for name in filter(None, files):
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        if path.suffix.lower() in image_suffixes and name.startswith(("docs/", "examples/")):
+        if path.suffix.lower() in image_suffixes and name.startswith(("docs/", "examples/", "site/")):
             print(f"Binary image skipped (manual review expected): {name}")
             continue
         print(f"Binary file requires manual review: {name}")

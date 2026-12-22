@@ -21,6 +21,8 @@
   &nbsp;
   <a href="#架构"><kbd>架构</kbd></a>
   &nbsp;
+  <a href="https://allenwei777.github.io/local-agent/"><kbd>官网</kbd></a>
+  &nbsp;
   <a href="README.en.md"><kbd>English</kbd></a>
   &nbsp;
   <a href="README.html"><kbd>HTML 阅读版</kbd></a>
@@ -114,6 +116,21 @@ bash scripts/start.sh
 | 文档解析 | 本地文本提取：文本/代码/结构化文件、XLSX/DOCX/PPTX/PDF（仅文本，无 OCR） |
 | 业务数据 | SQLite：会话、图片元数据、文档、片段、任务队列、运行事件、项目与记忆；预审工作流与规则工作台使用独立 SQLite 文件 |
 | 检索副本 | LanceDB dense vectors + SQLite FTS5 |
+
+## 技术栈
+
+| 层 | 选型 |
+| --- | --- |
+| 推理模型 | Qwen4-35B-A3B（MoE，35B 总参数 / 每 token 激活约 3B，原生多模态与四档思考）；NVFP4 量化约 35GB 磁盘、23.6GB 显存；轻量备选 `qwen3:14b` |
+| 本地推理 | Ollama 0.40.25 + Apple MLX/Metal，100% GPU 卸载；xgrammar 结构化输出 / 工具调用；128K 上下文、KV cache `q8_0`、流式 PLE、MTP 投机解码 |
+| 嵌入与检索 | `bge-m3` 嵌入 + LanceDB 向量 + SQLite FTS5 中文二元词，RRF 融合 |
+| 后端 | Python FastAPI + Uvicorn（127.0.0.1:8000），SSE 推送 meta / thinking / token / citation / done |
+| 前端 | React 18 + TypeScript + Vite + Ant Design |
+| 数据与存储 | SQLite（会话、图片元数据、文档、任务、记忆、运行事件）与本地 `data/` 文件；预审与规则工作台使用独立 SQLite |
+| 部署安全 | 仅监听 127.0.0.1、禁用云、启动前体检（端口 + 内存）、看门狗（内存 / swap / 模型体积 / LLM 数量）、AI 终端人工确认无沙箱 |
+
+完整链路（模型结构、量化、MLX、流式 PLE、MTP、看门狗脚本与本机实测）见
+[官网技术栈页](https://allenwei777.github.io/local-agent/stack.html)。上述守护脚本为本机参考配置，不在仓库内分发。
 
 ## 深入
 

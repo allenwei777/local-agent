@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced `README.md`, `README.en.md`, and `README.html` with current code: auto work-mode
   routing, model/generation controls, vision image uploads, expanded document formats,
   rule studio coverage, revised boundaries, and updated verification commands.
+- Added a static GitHub Pages site under `site/` with a landing page and full tech-stack page
+  (Qwen4-35B-A3B / NVFP4, Ollama + Apple MLX, streaming PLE / MTP, KV quantization,
+  reference deployment guard chain, application layer and local measurements), deployed by
+  `.github/workflows/pages.yml`; READMEs now include a concise tech-stack summary and website link.
 
 ## [0.1.0-alpha.1] - 2026-12-22
 

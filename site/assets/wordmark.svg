@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="88" viewBox="0 0 390 88" role="img" aria-label="local-agent">
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d9488"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(14,0)">
+    <rect x="0" y="12" width="64" height="64" rx="16" fill="url(#brand)"/>
+    <path d="M18 32 L30 44 L18 56" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 56 H48" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <text x="82" y="60" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1.5" fill="#0d9488" textLength="268" lengthAdjust="spacingAndGlyphs">local-agent</text>
+    <circle cx="362" cy="53" r="4" fill="#b45309"/>
+  </g>
+</svg>

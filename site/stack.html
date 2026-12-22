@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>技术栈全链路 — local-agent</title>
+  <meta name="description" content="local-agent 本地部署技术栈：Qwen4-35B-A3B MoE + NVFP4、Ollama + Apple MLX/Metal、流式 PLE / MTP、KV 量化、看门狗内存保护，以及 FastAPI + React/Ant Design 应用层。" />
+  <link rel="icon" href="assets/wordmark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="local-agent 首页">
+        <img src="assets/wordmark.svg" alt="local-agent" />
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="index.html">概览</a>
+        <a href="index.html#architecture">架构</a>
+        <a href="index.html#stack">技术栈</a>
+        <a class="active" href="stack.html">全链路</a>
+        <a href="#deploy-security">部署安全</a>
+        <a href="index.html#quickstart">快速开始</a>
+        <a href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener">文档 ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow">TECH STACK · REFERENCE DEPLOYMENT · 2026-12</p>
+        <h1>技术栈全链路</h1>
+        <p class="lead">
+          从模型结构、量化与存储、推理引擎、加速与内存技巧，到服务安全守护和上层应用。
+          这是一套公开开源栈的标准组合，也是一份在 48GB 内存 Apple Silicon 上跑通的参考单机配置。
+        </p>
+        <ul class="pill-list">
+          <li>Qwen4-35B-A3B</li>
+          <li>NVFP4 4bit</li>
+          <li>Apple MLX / Metal</li>
+          <li>Ollama 0.40.25</li>
+          <li>流式 PLE</li>
+          <li>MTP 投机解码</li>
+          <li>KV cache q8_0</li>
+          <li>FastAPI + Uvicorn</li>
+          <li>React 18 + Ant Design</li>
+          <li>SQLite + LanceDB</li>
+          <li>bge-m3</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="callout warn">
+        <strong>阅读说明：</strong>以下模型与守护配置来自作者本机的<strong>参考部署</strong>（macOS Apple Silicon，48GB 内存）。
+        其中 <code>~/bin/*.sh</code> 与 <code>~/.ollama/*.env</code> 不在仓库内分发；实测数据是单机结果，不代表所有硬件或通用性能保证。
+      </div>
+    </div>
+
+    <section class="stack-section" id="model">
+      <div class="wrap">
+        <h2>1. 模型本身：Qwen4-35B-A3B</h2>
+        <p>2026-12 开源，Apache 2.0；Ollama 标签为 <code>qwen4:35b-a3b-nvfp4</code>，模型能力标注为 <code>completion, vision, tools, thinking</code>，架构识别为 <code>Qwen4MoeForConditionalGeneration</code>。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>技术</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><strong>稀疏 MoE</strong></td><td>主模型约 35B 参数（24 层 × 256 路由专家 + 1 共享专家），每 token 只激活约 3B；含嵌入表后总参数约 56.8B。</td></tr>
+              <tr><td><strong>N-gram Embedding (PLE)</strong></td><td>约 20B 参数的 bigram / trigram 嵌入表，按需从磁盘流式读取，不常驻内存。</td></tr>
+              <tr><td><strong>混合注意力</strong></td><td>Gated DeltaNet（线性注意力）+ QSA 稀疏注意力，长上下文 KV cache 很小。</td></tr>
+              <tr><td><strong>MTP 投机解码</strong></td><td>1 层 Multi-Token Prediction 头，生成时执行 speculative decoding；日志里能看到 <code>speculate_stats</code> 的接受率。</td></tr>
+              <tr><td><strong>多模态原生输入</strong></td><td>文本 + 图像；应用侧支持给标注「识图」的模型上传 PNG/JPEG/WebP 图片（单张 ≤8MB，每条最多 6 张）。</td></tr>
+              <tr><td><strong>四档思考</strong></td><td><code>off / low / high / xhigh</code>，Ollama 侧用 <code>think</code> 控制，默认 <code>high</code>；应用侧流式展示思考过程。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="quantization">
+      <div class="wrap">
+        <h2>2. 量化与存储</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>项目</th><th>配置</th></tr></thead>
+            <tbody>
+              <tr><td>量化格式</td><td>NVFP4 4bit：4bit 浮点 + block-wise 缩放；Ollama tag <code>qwen4:35b-a3b-nvfp4</code></td></tr>
+              <tr><td>磁盘占用</td><td>约 35 GB</td></tr>
+              <tr><td>运行常驻</td><td>约 23.6 GB（100% GPU 卸载）</td></tr>
+              <tr><td>原始格式 / 存储</td><td><code>safetensors</code>；Ollama 本地 blob 存储</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="inference">
+      <div class="wrap">
+        <h2>3. 推理引擎：Ollama 0.40.25 + Apple MLX</h2>
+        <p>Ollama 本地服务运行在 <code>127.0.0.1:11434</code>；底层使用 Apple 为 Apple Silicon 提供的 MLX 框架（走 Metal 4，日志确认 MLX 0.32.5，<code>device=gpu</code>）。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>能力</th><th>当前配置</th></tr></thead>
+            <tbody>
+              <tr><td>本地 API</td><td><code>/api/chat</code>、<code>/api/generate</code>、<code>/api/ps</code>、<code>/api/tags</code>（Rest API，仅本机监听）</td></tr>
+              <tr><td>GPU 卸载</td><td><code>ollama ps</code> 显示 size = vram = 23.6GB，gpu=100%</td></tr>
+              <tr><td>结构化输出 / 工具调用</td><td>xgrammar 做 JSON schema 约束；支持 function calling</td></tr>
+              <tr><td>KV / 前缀缓存复用</td><td>多轮对话固定前缀可命中 prefix cache</td></tr>
+              <tr><td>KV cache 量化</td><td><code>OLLAMA_KV_CACHE_TYPE=q8_0</code></td></tr>
+              <tr><td>上下文长度</td><td>131072（128K）；Qwen4 原生支持更长上下文，这里按 48GB 内存取安全值</td></tr>
+              <tr><td>并发</td><td><code>OLLAMA_NUM_PARALLEL=1</code>，单请求单并发，避免 KV 翻倍</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="acceleration">
+      <div class="wrap">
+        <h2>4. 推理加速与内存技巧</h2>
+        <div class="grid cols-2">
+          <article class="card">
+            <div class="k">STREAMING PLE</div>
+            <h4>20B N-gram 表按需流式读取</h4>
+            <p>按 128 个分片从 SSD 读取，只在内存保留约 152 MiB 缓存：</p>
+            <div class="log">streamed Qwen PLE layers=1 shards_per_layer=128 cache_mib=152</div>
+          </article>
+          <article class="card">
+            <div class="k">MTP</div>
+            <h4>投机解码</h4>
+            <p>小模型先猜多个 token，大模型批量校验；日志中可观察 <code>speculate_stats</code> 接受率。</p>
+          </article>
+          <article class="card">
+            <div class="k">KV CACHE</div>
+            <h4>KV 量化与并发控制</h4>
+            <p><code>OLLAMA_KV_CACHE_TYPE=q8_0</code>；<code>OLLAMA_NUM_PARALLEL=1</code>，避免并发请求把 KV cache 翻倍。</p>
+          </article>
+          <article class="card">
+            <div class="k">CONTEXT</div>
+            <h4>128K 安全上下文</h4>
+            <p>Qwen4 原生支持更长上下文；在 48GB 内存机器上取 131072，兼顾长资料与显存余量。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="deploy-security">
+      <div class="wrap">
+        <h2>5. 服务与安全层：本机守护链路</h2>
+        <p>模型跑起来只是第一步。参考部署把「只本机监听、禁用云、启动前体检、运行期看门狗、双模型切换」做成一条可操作的安全链路。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件</th><th>内容</th></tr></thead>
+            <tbody>
+              <tr><td><code>~/.ollama/qwen4.env</code></td><td><code>OLLAMA_HOST=127.0.0.1:11434</code>（只本机监听）、<code>OLLAMA_NO_CLOUD=1</code>、<code>OLLAMA_MAX_LOADED_MODELS=2</code>、<code>OLLAMA_NUM_PARALLEL=1</code>、<code>OLLAMA_CONTEXT_LENGTH=131072</code>、<code>OLLAMA_KV_CACHE_TYPE=q8_0</code>、<code>OLLAMA_KEEP_ALIVE=20m</code></td></tr>
+              <tr><td><code>~/.ollama/server.json</code></td><td><code>{"disable_ollama_cloud": true}</code></td></tr>
+              <tr><td><code>~/bin/ollama-safe-start.sh</code></td><td>启动前体检：端口空闲 + 内存空闲 ≥30%</td></tr>
+              <tr><td><code>~/bin/qwen4-ctl.sh</code></td><td><code>use qwen4</code> / <code>use qwen3</code> / <code>stop</code> / <code>status</code> / <code>guard-test</code> 双模型切换</td></tr>
+              <tr><td><code>~/bin/qwen4-guard.sh</code></td><td>后台看门狗：每 3 秒检查内存空闲率、swap 增量、模型体积、LLM 数量；命中任一条件自动执行 <code>ollama stop</code> 并写日志</td></tr>
+              <tr><td><code>~/Library/Logs/qwen4/</code></td><td>服务 / 拉取 / 看门狗日志</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>看门狗触发条件</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>检查项</th><th>阈值</th><th>动作</th></tr></thead>
+            <tbody>
+              <tr><td>内存空闲率</td><td>&lt; 10%（每 3 秒检查）</td><td rowspan="4">自动 <code>ollama stop</code> 卸载模型，并记录到 <code>guard.log</code></td></tr>
+              <tr><td>swap 相对基线增量</td><td>&gt; 8 GB</td></tr>
+              <tr><td>加载模型总体积</td><td>&gt; 36 GB</td></tr>
+              <tr><td>驻留 LLM 数量</td><td>&gt; 1</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong>安全链路顺序：</strong>只监听 <code>127.0.0.1</code> → 禁用 Ollama Cloud → 启动前确认端口空闲与内存空闲 ≥30% → 运行期每 3 秒检查内存 / swap / 模型体积 / LLM 数量 → 异常命中自动卸载 → 由 <code>qwen4-ctl.sh</code> 在 qwen4 与 qwen3 之间切换或停止。
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">参考环境变量 · ~/.ollama/qwen4.env</div>
+          <pre><code>OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_NO_CLOUD=1
+OLLAMA_MAX_LOADED_MODELS=2
+OLLAMA_NUM_PARALLEL=1
+OLLAMA_CONTEXT_LENGTH=131072
+OLLAMA_KV_CACHE_TYPE=q8_0
+OLLAMA_KEEP_ALIVE=20m</code></pre>
+        </div>
+
+        <div class="callout warn">
+          <strong>边界说明：</strong>这些脚本与阈值是作者本机的参考配置，不在仓库内分发。内存水位、swap 阈值与模型体积限制需要按机器内存、系统与所选模型调整；看门狗是资源保护机制，不是 OS 级沙箱或安全隔离证明。
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="application">
+      <div class="wrap">
+        <h2>6. 上层应用：local-agent 工作台</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>层</th><th>技术</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>后端</td><td>Python FastAPI + Uvicorn（<code>127.0.0.1:8000</code>）</td><td>SSE 流式推送 <code>meta</code> / <code>thinking</code> / <code>token</code> / <code>citation</code> / <code>done</code>；自动意图路由；后台任务 worker</td></tr>
+              <tr><td>前端</td><td>React 18 + Vite + TypeScript + Ant Design</td><td>对话页支持预设场景与四档思考强度（<code>off / low / high / xhigh</code>），流式展开思考过程、引用与执行记录</td></tr>
+              <tr><td>持久化</td><td>SQLite（<code>data/studio.db</code>）</td><td>保存会话与 thinking、文档、图片元数据、任务、项目记忆与运行事件；预审与规则工作台使用独立 SQLite 文件</td></tr>
+              <tr><td>知识检索</td><td>bge-m3 + LanceDB + SQLite FTS5</td><td>稠密向量 + 中文二元词召回，RRF 融合；引用可跳回原文</td></tr>
+              <tr><td>本地模型并存</td><td>qwen4（主力）/ qwen3:14b（9.3GB 备胎）/ bge-m3（1.2GB 检索）</td><td>磁盘可并存多个模型；同一时刻只驻留一个 LLM</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack-section" id="status">
+      <div class="wrap">
+        <h2>7. 当前实测状态</h2>
+        <p>单机实测快照（2026-12-22，Apple Silicon / 48GB 内存 / macOS）：</p>
+        <div class="grid cols-4">
+          <div class="card stat"><b>23.6 GB</b><span>模型常驻 · 100% GPU</span></div>
+          <div class="card stat"><b>131072</b><span>上下文长度</span></div>
+          <div class="card stat"><b>23%</b><span>内存空闲率</span></div>
+          <div class="card stat"><b>70–100 tok/s</b><span>生成速度（示例约 81 tok/s）</span></div>
+        </div>
+        <p style="margin-top: 12px;">
+          生成速度示例：三句话解释 MoE 约 150 token / 1.85s ≈ 81 tok/s；看门狗运行中。
+        </p>
+        <div class="callout warn">
+          <strong>结果边界：</strong>以上是单台机器、单个模型、单次配置的实测结果，不代表所有硬件、系统负载或输入长度下的性能与稳定性保证。模型权重不随仓库分发，请按自己的显存/内存与任务选择量化版本和上下文长度。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>local-agent · MIT License · Developer Alpha · 本地优先</span>
+      <div class="footer-links">
+        <a href="index.html">首页</a>
+        <a href="index.html#architecture">架构</a>
+        <a href="#deploy-security">部署安全</a>
+        <a href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/allenwei777/local-agent/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
