@@ -565,7 +565,17 @@ export default function ChatPage() {
           </div>
         )}
         {messages.map(message => (
-          <div key={message.id} id={`message-${message.id}`} className={`message-anchor ${message.role}`}><MessageBubble message={message} /></div>
+          <div key={message.id} id={`message-${message.id}`} className={`message-anchor ${message.role}`}>
+            <MessageBubble message={message}
+              onEdit={busy || message.role !== "user" ? undefined : content => {
+                setInput(content); setError("");
+                requestAnimationFrame(() => {
+                  const element = document.getElementById("chat-input") as HTMLTextAreaElement | null;
+                  element?.focus();
+                  element?.setSelectionRange(content.length, content.length);
+                });
+              }} />
+          </div>
         ))}
         <div ref={end} />
       </div>
@@ -643,6 +653,7 @@ export default function ChatPage() {
 
         <div className="composer-box">
           <Input.TextArea
+            id="chat-input"
             aria-label="消息"
             variant="borderless"
             value={input}

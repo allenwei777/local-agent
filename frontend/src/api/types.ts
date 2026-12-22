@@ -45,6 +45,7 @@ export interface SavedMessage {
   thinking?: string;
   status: string;
   model?: string;
+  created_at?: string;
   error?: string;
   citations?: Citation[];
   memory_ids?:string[];
