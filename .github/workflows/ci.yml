@@ -4,38 +4,71 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  backend:
+  guard:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Public-source guard
+        run: python scripts/check-public.py
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+            backend/requirements-rag.txt
+            backend/constraints.txt
       - name: Install dependencies
         working-directory: backend
         run: pip install --index-url https://pypi.org/simple -r requirements-dev.txt
-      - name: Public-source guard
-        run: python scripts/check-public.py
-      - name: Lint
+      - name: Lint backend
         working-directory: backend
-        run: ruff check app
+        run: ruff check app tests
+      - name: Lint scripts
+        run: ruff check --config backend/pyproject.toml scripts
       - name: Test
         working-directory: backend
         run: pytest
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         working-directory: frontend
         run: npm ci --registry=https://registry.npmjs.org --ignore-scripts --no-audit --no-fund
-      - name: Test SSE client
+      - name: Test frontend
         working-directory: frontend
         run: npm test
       - name: Test browser extension logic (no browser/profile required)

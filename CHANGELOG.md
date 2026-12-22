@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-22
+
+### Open-source readiness
+- Added `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, Dependabot, issue
+  template config and labels, `.editorconfig`, `.gitattributes`, unified repository links
+  and GitHub repository description/topics.
+- Hardened CI with read-only permissions, concurrency cancellation, pip/npm caching,
+  a Python 3.11/3.12/3.14 matrix, linting for `tests/` and `scripts/`, and a
+  tag-triggered GitHub Release workflow; fixed existing first-run lint failures.
+- Fixed `scripts/check-public.py` so non-URL snippets and reviewed documentation images
+  no longer abort or fail the guard.
+- Added a plain-text `GET /api/precheck/workflows/rules` endpoint for the built-in rule source.
+
 ### Aim 2 Step 2-7 rule studio
 - Added a rule studio that turns a pasted PRD into checkable rules: paragraph-numbered
   extraction with strict JSON ingress, one call and no repair, structural validation
@@ -205,3 +218,6 @@ historical, not simultaneous current guarantees. See docs/README.md for current 
 - Phase 1 local SSE chat with installed-model selection and SQLite history.
 - Cancellation, partial/error states, conservative context budget and local-only guards.
 - Fake-model API/adapter tests and frontend SSE regression tests.
+
+[Unreleased]: https://github.com/allenwei777/local-agent/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/allenwei777/local-agent/releases/tag/v0.1.0-alpha.1
