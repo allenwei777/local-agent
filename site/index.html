@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>local-agent — 本地优先的开源 RAG + Agent 工作台</title>
   <meta name="description" content="local-agent 是本地优先、运行时无需云 API 的开源 RAG + Agent 工作台。Qwen4 MoE + NVFP4 + Ollama/MLX，FastAPI + React/Ant Design + SQLite/LanceDB。" />
-  <meta name="theme-color" content="#070b0a" />
+  <meta name="theme-color" content="#101010" />
   <link rel="icon" href="assets/wordmark.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/style.css?v=voltagent1" />
 </head>
 <body>
   <header class="site-header">
@@ -18,15 +18,18 @@
         </span>
         <span class="brand-name">local-agent<span class="brand-dot">.</span></span>
       </a>
-      <nav class="nav" aria-label="主导航">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="主导航">
         <a class="active" href="index.html">概览</a>
         <a href="#architecture">架构</a>
         <a href="#stack">技术栈</a>
         <a href="stack.html">全链路</a>
         <a href="#security">部署安全</a>
         <a href="#quickstart">快速开始</a>
-        <a class="nav-ext" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub ↗</a>
         <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener">文档 ↗</a>
+        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
       </nav>
     </div>
   </header>
@@ -36,7 +39,7 @@
       <div class="wrap hero-inner">
         <div class="hero-copy">
           <div class="announce"><span class="dot"></span>v0.1.0-alpha.1 · Developer Alpha · MIT</div>
-          <h1><span class="grad">local-agent</span></h1>
+          <h1>local-agent</h1>
           <p class="hero-tagline">本地优先、运行时无需云 API 的开源 RAG + Agent 工作台</p>
           <p class="lead">
             聊天、资料知识库、带来源回答与受控工具执行，全部运行在自己的电脑上。
@@ -64,19 +67,9 @@
               <span class="browser-addr">http://127.0.0.1:8000 — 新对话</span>
               <span class="browser-tag">LOCAL</span>
             </div>
-            <img src="assets/preview-home.png" width="1440" height="1000" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" />
+            <img src="assets/preview-home.png?v=2" width="1440" height="1000" alt="local-agent 新对话首页：场景预设、自动路由与本地模型" />
           </div>
           <p class="hero-note">真实界面预览 · 隔离空数据库，无历史会话</p>
-          <div class="float-card fc-1">
-            <span class="fc-k">GPU</span>
-            <strong>100% 卸载</strong>
-            <span>23.6 GB VRAM · MLX/Metal</span>
-          </div>
-          <div class="float-card fc-2">
-            <span class="fc-k">CONTEXT</span>
-            <strong>128K</strong>
-            <span>KV cache q8_0</span>
-          </div>
         </div>
       </div>
 
@@ -102,7 +95,7 @@
             <div class="bento-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg>
             </div>
-            <div class="mono-tag">LOCAL-FIRST</div>
+            <div class="mono-tag">Local-first</div>
             <h4>数据不出本机</h4>
             <p>模型、向量、会话与文件都存在本机；服务只监听 127.0.0.1，运行时没有云 API 依赖。</p>
           </article>
@@ -110,7 +103,7 @@
             <div class="bento-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg>
             </div>
-            <div class="mono-tag">GROUNDED</div>
+            <div class="mono-tag">Grounded</div>
             <h4>回答可追溯</h4>
             <p>LanceDB 向量 + SQLite FTS5 中文二元词召回，RRF 融合；引用随历史保存并可跳回原文。</p>
           </article>
@@ -118,7 +111,7 @@
             <div class="bento-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M6 5h12v14H6zM9.5 9l2 2-2 2M13 13h3" /></svg>
             </div>
-            <div class="mono-tag">AUDITABLE</div>
+            <div class="mono-tag">Auditable</div>
             <h4>执行与解释分离</h4>
             <p>Agent 工具调用、任务事件与终端操作单独持久化；模型说“做过了”不等于真的执行成功。</p>
           </article>
@@ -126,7 +119,7 @@
             <div class="bento-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 4 5 7v5c0 4.2 2.8 7 7 8 4.2-1 7-3.8 7-8V7l-7-3Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg>
             </div>
-            <div class="mono-tag">BOUNDED</div>
+            <div class="mono-tag">Bounded</div>
             <h4>受控的边界</h4>
             <p>聊天与任务中心工具只读；需要 shell 时使用单独人工确认的 AI 终端，并明确告知无沙箱风险。</p>
           </article>
@@ -134,10 +127,10 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="architecture">
+    <section class="section" id="architecture">
       <div class="wrap">
         <div class="section-head">
-          <span class="num">02 · ARCHITECTURE</span>
+          <span class="num">02 · Architecture</span>
           <h2>一套跑在本机的完整链路</h2>
           <p>应用层与本地推理层通过本机回环连接；业务数据在 SQLite，向量索引在 LanceDB，模型由 Ollama 托管，GPU 交给 Apple MLX/Metal。</p>
         </div>
@@ -156,7 +149,7 @@
               <p>SSE 推送 <code>meta</code> / <code>thinking</code> / <code>token</code> / <code>citation</code> / <code>done</code>；自动意图路由；后台任务 worker。</p>
             </div>
             <div class="layer">
-              <span class="lk">DATA · SQLite + LanceDB + FTS5</span>
+              <span class="lk">Data · SQLite + LanceDB + FTS5</span>
               <strong>会话、知识库与证据</strong>
               <p>SQLite 保存会话、图片元数据、文档、任务、记忆与运行事件；<code>bge-m3</code> 嵌入 + LanceDB 向量 + FTS5 检索。</p>
             </div>
@@ -168,18 +161,18 @@
 
           <div class="arch-lane">
             <div class="lane-title"><i aria-hidden="true"></i>本地推理 · 127.0.0.1:11434</div>
-            <div class="layer cool">
+            <div class="layer">
               <span class="lk">Runtime · Ollama 0.40.25 + Apple MLX / Metal</span>
               <strong>本地推理服务</strong>
               <p><code>/api/chat</code>、<code>/api/generate</code>、<code>/api/ps</code>、<code>/api/tags</code>；禁用云端；xgrammar 结构化输出与工具调用。</p>
             </div>
-            <div class="layer cool">
-              <span class="lk">MODEL · Qwen4-35B-A3B · NVFP4</span>
+            <div class="layer">
+              <span class="lk">Model · Qwen4-35B-A3B · NVFP4</span>
               <strong>稀疏 MoE + 混合注意力</strong>
               <p>24 层 × 256 路由专家 + 1 共享专家，每 token 激活约 3B；原生多模态与四档思考；128K 上下文。</p>
             </div>
-            <div class="layer cool">
-              <span class="lk">ACCELERATION · 流式 PLE · MTP · KV q8_0</span>
+            <div class="layer">
+              <span class="lk">Acceleration · 流式 PLE · MTP · KV q8_0</span>
               <strong>为 48GB 内存做的工程取舍</strong>
               <p>20B N-gram 嵌入表按 128 分片流式读取、内存缓存 152 MiB；MTP 投机解码；单请求单并发。</p>
             </div>
@@ -196,14 +189,14 @@
     <section class="section" id="stack">
       <div class="wrap">
         <div class="section-head">
-          <span class="num">03 · TECH STACK</span>
+          <span class="num">03 · Tech stack</span>
           <h2>公开开源栈，每一层都可核查</h2>
           <p>不是“调个 API 套壳”：模型、量化、推理引擎、加速技巧、数据层与守护脚本都在本机闭环。</p>
         </div>
 
         <div class="stack-grid">
           <article class="stack-card">
-            <span class="tag">MODEL</span>
+            <span class="tag">Model</span>
             <h3>Qwen4-35B-A3B</h3>
             <p>稀疏 MoE 主模型，NVFP4 4bit 量化，原生文本 + 图像输入与四档思考。</p>
             <ul class="tag-list">
@@ -214,7 +207,7 @@
             </ul>
           </article>
           <article class="stack-card">
-            <span class="tag">INFERENCE</span>
+            <span class="tag">Inference</span>
             <h3>Ollama + Apple MLX</h3>
             <p>本机 127.0.0.1:11434，Apple Silicon 上 100% GPU 卸载，100% 本地推理。</p>
             <ul class="tag-list">
@@ -225,7 +218,7 @@
             </ul>
           </article>
           <article class="stack-card">
-            <span class="tag">APPLICATION</span>
+            <span class="tag">Application</span>
             <h3>FastAPI + React / Ant Design</h3>
             <p>后端 SSE 流式推送，前端单侧栏工作台；SQLite 持久化，检索走 LanceDB + FTS5。</p>
             <ul class="tag-list">
@@ -236,7 +229,7 @@
             </ul>
           </article>
           <article class="stack-card">
-            <span class="tag">DEPLOYMENT SAFETY</span>
+            <span class="tag">Deployment safety</span>
             <h3>本机守护链路</h3>
             <p>loopback 监听、禁用云、启动体检与运行期看门狗，异常自动卸载模型。</p>
             <ul class="tag-list">
@@ -255,10 +248,10 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="security">
+    <section class="section" id="security">
       <div class="wrap">
         <div class="section-head">
-          <span class="num">04 · DEPLOYMENT SAFETY</span>
+          <span class="num">04 · Deployment safety</span>
           <h2>本地优先，也要边界清楚</h2>
           <p>从网络监听、启动体检到运行期看门狗，再到执行类能力的人工确认，安全链路覆盖整个本机部署。</p>
         </div>
@@ -306,7 +299,7 @@
     <section class="section" id="quickstart">
       <div class="wrap">
         <div class="section-head">
-          <span class="num">05 · QUICK START</span>
+          <span class="num">05 · Quick start</span>
           <h2>三分钟，本机跑起来</h2>
           <p>前置：Python 3.11–3.14、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网；安装后的应用请求走本机。</p>
         </div>
@@ -315,7 +308,8 @@
           <div class="code-card">
             <div class="code-head">
               <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              Terminal 1 · 安装并启动本地模型服务
+              <span class="label">Terminal 1 · 安装并启动本地模型服务</span>
+              <button type="button" class="copy-btn" data-copy>复制</button>
             </div>
             <pre><code>git clone https://github.com/allenwei777/local-agent.git
 cd local-agent
@@ -326,7 +320,8 @@ bash scripts/ollama.sh serve</code></pre>
           <div class="code-card">
             <div class="code-head">
               <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              Terminal 2 · 下载模型并启动工作台
+              <span class="label">Terminal 2 · 下载模型并启动工作台</span>
+              <button type="button" class="copy-btn" data-copy>复制</button>
             </div>
             <pre><code>bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
@@ -337,15 +332,15 @@ bash scripts/start.sh
 
         <ol class="steps">
           <li>
-            <span class="step-index">01 · KNOWLEDGE</span>
+            <span class="step-index">01 · Knowledge</span>
             <strong>问文档：</strong>导入 <code>examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。
           </li>
           <li>
-            <span class="step-index">02 · AGENT</span>
+            <span class="step-index">02 · Agent</span>
             <strong>调工具：</strong>直接要求“帮我计算 (73*4)+8/2”，自动进入 Agent 工具，展开执行记录观察调用过程。
           </li>
           <li>
-            <span class="step-index">03 · OPTIONAL</span>
+            <span class="step-index">03 · Optional</span>
             <strong>试实验：</strong>到「材料预审 · 实验」跑默认合成材料，或到「规则工作台 · Aim 2」粘贴 PRD 体验拆规则与确认版本。
           </li>
         </ol>
@@ -361,7 +356,7 @@ bash scripts/start.sh
       <div class="wrap">
         <div class="cta-card">
           <div>
-            <span class="kicker">GET STARTED</span>
+            <span class="kicker">Get started</span>
             <h2>把 AI 工作台搬回你自己的电脑</h2>
             <p>MIT 开源、单机单人、运行时无云 API。克隆仓库，几分钟内跑起你的本地 RAG + Agent 工作台。</p>
           </div>
@@ -387,5 +382,7 @@ bash scripts/start.sh
       </div>
     </div>
   </footer>
+
+  <script src="assets/site.js?v=1" defer></script>
 </body>
 </html>

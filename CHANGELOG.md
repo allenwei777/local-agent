@@ -16,8 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced `README.md`, `README.en.md`, and `README.html` with current code: auto work-mode
   routing, model/generation controls, vision image uploads, expanded document formats,
   rule studio coverage, revised boundaries, and updated verification commands.
-- Redesigned the GitHub Pages landing page with a dark hero, browser-frame preview, bento
-  feature cards, architecture flow, stack cards, security pipeline, and quick-start section.
+- Rebuilt the GitHub Pages landing page and tech-stack page on the VoltAgent DESIGN.md
+  system from VoltAgent/awesome-design-md: #101010 canvas, single #00d992 accent, 1px
+  hairline cards, Inter + mono type scale, 6px buttons / 8px cards, dashed section dividers,
+  versioned CSS URLs, and a mobile hamburger overlay with pinned CTA (verified at 390px).
 - Refreshed the README and website preview screenshot from the current new-chat home page,
   captured with an isolated empty database (no conversation history).
 - Added a static GitHub Pages site under `site/` with a landing page and full tech-stack page

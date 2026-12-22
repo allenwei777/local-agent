@@ -6,7 +6,7 @@
   <title>技术栈全链路 — local-agent</title>
   <meta name="description" content="local-agent 本地部署技术栈：Qwen4-35B-A3B MoE + NVFP4、Ollama + Apple MLX/Metal、流式 PLE / MTP、KV 量化、看门狗内存保护，以及 FastAPI + React/Ant Design 应用层。" />
   <link rel="icon" href="assets/wordmark.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/style.css?v=voltagent1" />
 </head>
 <body>
   <header class="site-header">
@@ -17,15 +17,18 @@
         </span>
         <span class="brand-name">local-agent<span class="brand-dot">.</span></span>
       </a>
-      <nav class="nav" aria-label="主导航">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="主导航">
         <a href="index.html">概览</a>
         <a href="index.html#architecture">架构</a>
         <a href="index.html#stack">技术栈</a>
         <a class="active" href="stack.html">全链路</a>
         <a href="#deploy-security">部署安全</a>
         <a href="index.html#quickstart">快速开始</a>
-        <a class="nav-ext" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub ↗</a>
         <a class="nav-ext" href="https://github.com/allenwei777/local-agent/blob/main/docs/README.md" target="_blank" rel="noopener">文档 ↗</a>
+        <a class="nav-cta" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
       </nav>
     </div>
   </header>
@@ -253,5 +256,6 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
       </div>
     </div>
   </footer>
+  <script src="assets/site.js?v=1" defer></script>
 </body>
 </html>
