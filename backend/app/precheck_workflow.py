@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 import httpx
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import PlainTextResponse
 from pydantic import Field
 
 from app.precheck import LabError, Presence, Rule, Strict, chat, unique_keys, validate_draft
@@ -187,6 +188,14 @@ def make_workflow_router(flow):
         if data.event not in {'campus', 'community', 'lecture'} or data.applicant not in {'student', 'staff'}:
             raise HTTPException(422, '未知活动或报名人类型')
         return flow.create(data.model_dump())
+
+    @router.get('/rules', response_class=PlainTextResponse)
+    def read_rules():
+        try:
+            text = SOURCE.read_text(encoding='utf-8')
+        except (OSError, UnicodeError) as exc:
+            raise HTTPException(503, '暂时无法读取内置规则全文') from exc
+        return PlainTextResponse(text, headers={'Cache-Control': 'no-store'})
 
     @router.get('/{key}')
     async def read(key: UUID):

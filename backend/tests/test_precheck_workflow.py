@@ -4,6 +4,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.precheck_rag import SOURCE
 from app.precheck_workflow import Workflow, make_workflow_router
 
 BODY = {'material': '申请人：小林\n联系人邮箱：', 'event': 'community', 'applicant': 'student'}
@@ -22,6 +23,16 @@ async def fixed_extract(_):
 
 def attempts(state):
     return [state['steps'][key]['attempts'] for key in ('extract', 'lookup', 'validate', 'draft')]
+
+
+def test_rules_endpoint_returns_full_source_without_creating_task(tmp_path):
+    db = tmp_path / 'flow.db'
+    with client(Workflow(db)) as c:
+        response = c.get(BASE + '/rules')
+        assert response.status_code == 200
+        assert response.headers['content-type'] == 'text/plain; charset=utf-8'
+        assert response.text == SOURCE.read_text(encoding='utf-8')
+        assert not db.exists()
 
 
 def test_resume_after_timeout_and_reopen(tmp_path):
