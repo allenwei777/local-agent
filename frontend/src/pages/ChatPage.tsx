@@ -51,19 +51,29 @@ export default function ChatPage() {
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const [busy, setBusy] = useState(false);
+  const usageKey = useRef("");
   useEffect(() => {
     let cancelled = false;
-    setUsage(null);
-    if (active) void fetch(`/api/chats/${active}/context?reasoning=${reasoning}&model=${encodeURIComponent(model)}`)
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(v => { if (!cancelled) setUsage(v); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [active, reasoning, messages, model]);
+    const key = `${active ?? ""}|${reasoning ? 1 : 0}|${model}`;
+    if (usageKey.current !== key) {
+      usageKey.current = key;
+      setUsage(null);
+    }
+    // Do not refetch on every streamed token: the saved history only changes
+    // when a turn completes, and resetting usage mid-stream makes the panel flash.
+    if (!active || busy) return;
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/chats/${active}/context?reasoning=${reasoning}&model=${encodeURIComponent(model)}`)
+        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+        .then(v => { if (!cancelled) setUsage(v); })
+        .catch(() => {});
+    }, 150);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [active, reasoning, messages, model, busy]);
 
   const [temperature, setTemperature] = useState(0.3);
   const [steps, setSteps] = useState<{ seq: number; kind: string; data: Record<string, unknown> }[]>([]);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
   const pending = useRef(false);
