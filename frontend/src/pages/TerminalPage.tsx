@@ -8,6 +8,7 @@ import { DeleteOutlined, EditOutlined, EllipsisOutlined, PlusOutlined, SettingOu
 import { cancelTerminal, confirmTerminal, deleteTerminalConversation, getModels, listTerminalConversations, newTerminalConversation, proposeTerminal, renameTerminalConversation, terminalCapabilities, terminalConversation, terminalTranscript } from "../api/client";
 import type { TerminalTask, TerminalApproval, TerminalConversation, TerminalConversationSummary } from "../api/types";
 import TerminalEntry from "../components/TerminalEntry";
+import OverflowTooltip from "../components/OverflowTooltip";
 import { latestRequest } from "../api/latestRequest";
 
 const ACTIVE = ['planning', 'queued', 'running', 'cancelling'];
@@ -194,12 +195,12 @@ export default function TerminalPage() {
       <div className="console-chats-list">
         {chats.map(item => (
           <div key={item.conversation_id} className={`console-chat${item.conversation_id === conversationId ? ' active' : ''}`}>
-            <Tooltip title={`${item.title} · ${item.task_count} 条记录`} placement="right" mouseEnterDelay={0.15}>
+            <OverflowTooltip text={`${item.title} · ${item.task_count} 条记录`} placement="right" className="console-chat-tip">
               <button type="button" className="console-chat-open" onClick={() => void switchTo(item.conversation_id)}>
                 <span className="console-chat-title">{item.title}</span>
                 <span className="console-chat-meta">{item.task_count} 条 · {shortTime(item.updated_at)}</span>
               </button>
-            </Tooltip>
+            </OverflowTooltip>
             <Dropdown menu={chatMenu(item.conversation_id)} trigger={['click']} placement="bottomRight">
               <Button className="conversation-more" type="text" size="small" aria-label="会话操作" disabled={busy} icon={<EllipsisOutlined />} />
             </Dropdown>
@@ -214,7 +215,7 @@ export default function TerminalPage() {
         <Tooltip title="新开终端对话">
           <Button type="text" aria-label="新开终端对话" disabled={busy} icon={<PlusOutlined />} onClick={() => void startNew()} />
         </Tooltip>
-        <div className="work-title"><Tooltip title={convTitle}><strong>{convTitle}</strong></Tooltip><small>本地 AI 终端 · 改动按需确认</small></div>
+        <div className="work-title"><OverflowTooltip text={convTitle} className="work-title-tip"><strong>{convTitle}</strong></OverflowTooltip><small>本地 AI 终端 · 改动按需确认</small></div>
         <Popover open={settingsOpen} onOpenChange={setSettingsOpen} trigger="click" placement="bottomRight" content={settings} arrow={false}>
           <Button type="text" aria-label="终端设置" icon={<SettingOutlined />} />
         </Popover>
@@ -258,12 +259,12 @@ export default function TerminalPage() {
         <h3>问题目录</h3>
         {tasks.length === 0 && <p className="summary-sub">还没有提问。</p>}
         {tasks.map((t, i) => (
-          <Tooltip key={t.task_id} title={t.instruction} placement="left" mouseEnterDelay={0.15}>
+          <OverflowTooltip key={t.task_id} text={`${i + 1}. ${t.instruction}`} placement="left" className="question-tip">
             <button className="question-link"
               onClick={() => document.getElementById(`terminal-${t.task_id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               {i + 1}. {t.instruction}
             </button>
-          </Tooltip>
+          </OverflowTooltip>
         ))}
       </div>
       <div className="summary-block">

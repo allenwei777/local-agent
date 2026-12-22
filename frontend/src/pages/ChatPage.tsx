@@ -17,6 +17,7 @@ import { discardRejectedTurn } from "../api/chatRecovery";
 import type { Conversation, DocumentMeta, MemoryProject, ModelList, SavedMessage, UploadedImage } from "../api/types";
 import { useSelectedProject } from "../store/selectedProject";
 import MessageBubble from "../components/MessageBubble";
+import OverflowTooltip from "../components/OverflowTooltip";
 
 const docStatuses: Record<string, string> = { pending: "待索引", indexing: "索引中", ready: "可检索", error: "索引失败" };
 const docTagColor: Record<string, string> = { pending: "gold", indexing: "blue", ready: "green", error: "red" };
@@ -639,9 +640,9 @@ export default function ChatPage() {
       {!conversations.length && <p className="muted history-empty">还没有会话</p>}
       {conversations.map(chat => (
         <div className={`history-item${active === chat.conversation_id ? " selected" : ""}`} key={chat.conversation_id}>
-          <Tooltip title={chat.title} placement="right" mouseEnterDelay={0.15}>
+          <OverflowTooltip text={chat.title} placement="right" className="history-tip">
             <button className="history-open" disabled={busy} onClick={() => void open(chat.conversation_id)}>{chat.title}</button>
-          </Tooltip>
+          </OverflowTooltip>
           <Dropdown menu={conversationMenu(chat.conversation_id)} trigger={["click"]} placement="bottomRight">
             <Button className="conversation-more" type="text" size="small" aria-label="会话操作" disabled={busy} icon={<EllipsisOutlined />} />
           </Dropdown>
@@ -656,7 +657,7 @@ export default function ChatPage() {
             onClick={() => { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); setDocTitle(""); setError(""); }} />
         </Tooltip>
         <div>
-          <Tooltip title={activeTitle}><strong>{activeTitle}</strong></Tooltip>
+          <OverflowTooltip text={activeTitle} className="work-title-tip"><strong>{activeTitle}</strong></OverflowTooltip>
           <small>{!active && `项目：${project ? projects.find(p => p.project_id === project)?.name || project : "无项目"} · `}AI 生成可能有误，请核实</small>
         </div>
         <Popover
@@ -731,9 +732,9 @@ export default function ChatPage() {
           <div className="attach-tray">
             <div className="attach-files">
               <strong>待上传 {stagedFiles.length} 个文件</strong>
-              <Tooltip title={stagedFiles.map(file => file.name).join("、")}>
+              <OverflowTooltip text={stagedFiles.map(file => file.name).join("、")}>
                 <span>{stagedFiles.slice(0, 3).map(file => file.name).join("、")}{stagedFiles.length > 3 ? " 等" : ""}</span>
-              </Tooltip>
+              </OverflowTooltip>
             </div>
             {stagedFiles.length > 1 && <Checkbox checked={mergeDocs} disabled={uploadingDocs} onChange={e => setMergeDocs(e.target.checked)}>合并为一本书</Checkbox>}
             {stagedFiles.length > 1 && mergeDocs && (
@@ -753,7 +754,7 @@ export default function ChatPage() {
             {attachedImages.map(img => (
               <div key={img.image_id} className="attached-image-item">
                 <img src={img.url} alt={img.filename} />
-                <Tooltip title={img.filename}><span>{img.filename}</span></Tooltip>
+                <OverflowTooltip text={img.filename}><span>{img.filename}</span></OverflowTooltip>
                 <Button size="small" type="text" aria-label={`移除${img.filename}`} icon={<CloseOutlined />}
                   disabled={busy} onClick={() => setAttachedImages(previous => previous.filter(item => item.image_id !== img.image_id))} />
               </div>
@@ -766,7 +767,7 @@ export default function ChatPage() {
           <div className="attached-docs">
             <span className="attached-label">本次资料</span>
             {attachedDocs.map(doc => (
-              <Tooltip key={doc.document_id} title={doc.error || doc.title}>
+              <OverflowTooltip key={doc.document_id} text={doc.error || doc.title} className="doc-tip">
                 <Tag
                   color={docTagColor[doc.status]}
                   closable={!busy}
@@ -775,7 +776,7 @@ export default function ChatPage() {
                 >
                   {doc.title} · {docStatuses[doc.status] || doc.status}{doc.status === "indexing" ? ` ${doc.indexed_chunks}/${doc.chunk_count}` : ""}
                 </Tag>
-              </Tooltip>
+              </OverflowTooltip>
             ))}
           </div>
         )}
@@ -821,7 +822,7 @@ export default function ChatPage() {
               content={modelPicker}
             >
               <Button size="small" type="text" className="model-chip" aria-label="选择模型与生成参数">
-                <Tooltip title={model || "暂无模型"} placement="top"><span className="model-chip-name">{model || "暂无模型"}</span></Tooltip>
+                <OverflowTooltip text={model || "暂无模型"} placement="top"><span className="model-chip-name">{model || "暂无模型"}</span></OverflowTooltip>
                 <span className="model-chip-meta">{effortLabel} · {maxOutputLabel}</span>
                 <RightOutlined />
               </Button>
@@ -862,12 +863,12 @@ export default function ChatPage() {
         <h3>问题目录</h3>
         {messages.filter(m => m.role === "user").length === 0 && <p className="summary-sub">还没有提问。</p>}
         {messages.filter(m => m.role === "user").map((m, i) => (
-          <Tooltip title={m.content} placement="left" mouseEnterDelay={0.15}>
-            <button className="question-link" key={m.id}
+          <OverflowTooltip key={m.id} text={`${i + 1}. ${m.content}`} placement="left" className="question-tip">
+            <button className="question-link"
               onClick={() => document.getElementById(`message-${m.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               {i + 1}. {m.content}
             </button>
-          </Tooltip>
+          </OverflowTooltip>
         ))}
       </div>
       <div className="summary-block">

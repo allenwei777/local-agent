@@ -29,6 +29,17 @@ pre { margin: 0; }
 /* ---------- shell ---------- */
 .layout { display: flex; height: 100dvh; overflow: hidden; background: #fff; }
 .sidebar { position: relative; width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 10px 0; background: var(--soft); border-right: 1px solid var(--line); }
+.overflow-tip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; }
+.history-tip { flex: 1; min-width: 0; display: flex; }
+.history-tip .history-open { flex: 1; width: 100%; }
+.console-chat-tip { flex: 1; min-width: 0; display: flex; }
+.console-chat-tip .console-chat-open { flex: 1; width: 100%; }
+.question-tip { display: block !important; width: 100%; min-width: 0; }
+.question-tip .question-link { width: 100%; }
+.work-title-tip { display: inline-flex; max-width: 100%; min-width: 0; vertical-align: middle; }
+.work-header .work-title-tip { max-width: 450px; }
+.work-title-tip strong { max-width: 100%; }
+.doc-tip { max-width: 100%; }
 .sidebar-resizer { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; z-index: 20; cursor: col-resize; touch-action: none; outline: none; }
 .sidebar-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); background: transparent; transition: background .15s ease, width .15s ease; }
 .sidebar-resizer:hover::after, .sidebar-resizer:focus-visible::after, .sidebar-resizer.resizing::after { width: 3px; background: #7fa0e8; }
