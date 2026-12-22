@@ -639,7 +639,9 @@ export default function ChatPage() {
       {!conversations.length && <p className="muted history-empty">还没有会话</p>}
       {conversations.map(chat => (
         <div className={`history-item${active === chat.conversation_id ? " selected" : ""}`} key={chat.conversation_id}>
-          <button className="history-open" disabled={busy} onClick={() => void open(chat.conversation_id)} title={chat.title}>{chat.title}</button>
+          <Tooltip title={chat.title} placement="right" mouseEnterDelay={0.15}>
+            <button className="history-open" disabled={busy} onClick={() => void open(chat.conversation_id)}>{chat.title}</button>
+          </Tooltip>
           <Dropdown menu={conversationMenu(chat.conversation_id)} trigger={["click"]} placement="bottomRight">
             <Button className="conversation-more" type="text" size="small" aria-label="会话操作" disabled={busy} icon={<EllipsisOutlined />} />
           </Dropdown>
@@ -654,7 +656,7 @@ export default function ChatPage() {
             onClick={() => { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); setDocTitle(""); setError(""); }} />
         </Tooltip>
         <div>
-          <strong>{activeTitle}</strong>
+          <Tooltip title={activeTitle}><strong>{activeTitle}</strong></Tooltip>
           <small>{!active && `项目：${project ? projects.find(p => p.project_id === project)?.name || project : "无项目"} · `}AI 生成可能有误，请核实</small>
         </div>
         <Popover
@@ -729,7 +731,9 @@ export default function ChatPage() {
           <div className="attach-tray">
             <div className="attach-files">
               <strong>待上传 {stagedFiles.length} 个文件</strong>
-              <span>{stagedFiles.slice(0, 3).map(file => file.name).join("、")}{stagedFiles.length > 3 ? " 等" : ""}</span>
+              <Tooltip title={stagedFiles.map(file => file.name).join("、")}>
+                <span>{stagedFiles.slice(0, 3).map(file => file.name).join("、")}{stagedFiles.length > 3 ? " 等" : ""}</span>
+              </Tooltip>
             </div>
             {stagedFiles.length > 1 && <Checkbox checked={mergeDocs} disabled={uploadingDocs} onChange={e => setMergeDocs(e.target.checked)}>合并为一本书</Checkbox>}
             {stagedFiles.length > 1 && mergeDocs && (
@@ -749,7 +753,7 @@ export default function ChatPage() {
             {attachedImages.map(img => (
               <div key={img.image_id} className="attached-image-item">
                 <img src={img.url} alt={img.filename} />
-                <span title={img.filename}>{img.filename}</span>
+                <Tooltip title={img.filename}><span>{img.filename}</span></Tooltip>
                 <Button size="small" type="text" aria-label={`移除${img.filename}`} icon={<CloseOutlined />}
                   disabled={busy} onClick={() => setAttachedImages(previous => previous.filter(item => item.image_id !== img.image_id))} />
               </div>
@@ -762,16 +766,16 @@ export default function ChatPage() {
           <div className="attached-docs">
             <span className="attached-label">本次资料</span>
             {attachedDocs.map(doc => (
-              <Tag
-                key={doc.document_id}
-                color={docTagColor[doc.status]}
-                closable={!busy}
-                onClose={e => { e.preventDefault(); removeAttachment(doc.document_id); }}
-                closeIcon={<span aria-label={`移除${doc.title}`}>×</span>}
-                title={doc.error || doc.title}
-              >
-                {doc.title} · {docStatuses[doc.status] || doc.status}{doc.status === "indexing" ? ` ${doc.indexed_chunks}/${doc.chunk_count}` : ""}
-              </Tag>
+              <Tooltip key={doc.document_id} title={doc.error || doc.title}>
+                <Tag
+                  color={docTagColor[doc.status]}
+                  closable={!busy}
+                  onClose={e => { e.preventDefault(); removeAttachment(doc.document_id); }}
+                  closeIcon={<span aria-label={`移除${doc.title}`}>×</span>}
+                >
+                  {doc.title} · {docStatuses[doc.status] || doc.status}{doc.status === "indexing" ? ` ${doc.indexed_chunks}/${doc.chunk_count}` : ""}
+                </Tag>
+              </Tooltip>
             ))}
           </div>
         )}
@@ -817,7 +821,7 @@ export default function ChatPage() {
               content={modelPicker}
             >
               <Button size="small" type="text" className="model-chip" aria-label="选择模型与生成参数">
-                <span className="model-chip-name">{model || "暂无模型"}</span>
+                <Tooltip title={model || "暂无模型"} placement="top"><span className="model-chip-name">{model || "暂无模型"}</span></Tooltip>
                 <span className="model-chip-meta">{effortLabel} · {maxOutputLabel}</span>
                 <RightOutlined />
               </Button>
@@ -858,10 +862,12 @@ export default function ChatPage() {
         <h3>问题目录</h3>
         {messages.filter(m => m.role === "user").length === 0 && <p className="summary-sub">还没有提问。</p>}
         {messages.filter(m => m.role === "user").map((m, i) => (
-          <button className="question-link" key={m.id} title={m.content}
-            onClick={() => document.getElementById(`message-${m.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            {i + 1}. {m.content}
-          </button>
+          <Tooltip title={m.content} placement="left" mouseEnterDelay={0.15}>
+            <button className="question-link" key={m.id}
+              onClick={() => document.getElementById(`message-${m.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              {i + 1}. {m.content}
+            </button>
+          </Tooltip>
         ))}
       </div>
       <div className="summary-block">
