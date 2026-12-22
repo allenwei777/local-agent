@@ -91,6 +91,41 @@ const HOME_SUGGESTIONS = [
   "帮我算一下 128*256 的结果",
   "用通俗的话解释什么是 RAG",
 ];
+const CHAT_SETTINGS_KEY = "local-agent-chat-settings-v1";
+type StoredChatSettings = {
+  model?: string;
+  effort?: Effort;
+  maxOutput?: number | null;
+  preset?: string;
+  temperature?: number;
+  useMemory?: boolean;
+  retrievalTopK?: number;
+  topP?: number | null;
+  samplingTopK?: number | null;
+  repeatPenalty?: number | null;
+  seed?: number | null;
+};
+function loadChatSettings(): StoredChatSettings {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(CHAT_SETTINGS_KEY) || "{}") as Record<string, unknown>;
+    const result: StoredChatSettings = {};
+    if (typeof raw.model === "string" && raw.model) result.model = raw.model;
+    if (raw.effort === "off" || raw.effort === "low" || raw.effort === "high" || raw.effort === "xhigh") result.effort = raw.effort;
+    if (raw.maxOutput === null || (typeof raw.maxOutput === "number" && Number.isFinite(raw.maxOutput))) result.maxOutput = raw.maxOutput as number | null;
+    if (typeof raw.preset === "string") result.preset = raw.preset;
+    if (typeof raw.temperature === "number" && Number.isFinite(raw.temperature)) result.temperature = raw.temperature;
+    if (typeof raw.useMemory === "boolean") result.useMemory = raw.useMemory;
+    if (typeof raw.retrievalTopK === "number" && Number.isInteger(raw.retrievalTopK) && raw.retrievalTopK >= 1 && raw.retrievalTopK <= 6) result.retrievalTopK = raw.retrievalTopK;
+    if (raw.topP === null || (typeof raw.topP === "number" && Number.isFinite(raw.topP))) result.topP = raw.topP as number | null;
+    if (raw.samplingTopK === null || (typeof raw.samplingTopK === "number" && Number.isFinite(raw.samplingTopK))) result.samplingTopK = raw.samplingTopK as number | null;
+    if (raw.repeatPenalty === null || (typeof raw.repeatPenalty === "number" && Number.isFinite(raw.repeatPenalty))) result.repeatPenalty = raw.repeatPenalty as number | null;
+    if (raw.seed === null || (typeof raw.seed === "number" && Number.isFinite(raw.seed))) result.seed = raw.seed as number | null;
+    return result;
+  } catch {
+    return {};
+  }
+}
 
 export default function ChatPage() {
   const { modal } = App.useApp();
@@ -113,18 +148,19 @@ export default function ChatPage() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(sessionStorage.getItem("local-agent-active"));
+  const [initialSettings] = useState<StoredChatSettings>(() => loadChatSettings());
   const [models, setModels] = useState<ModelList | null>(null);
-  const [model, setModel] = useState("");
+  const [model, setModel] = useState(initialSettings.model ?? "");
   const [lastMode, setLastMode] = useState<"" | "chat" | "knowledge" | "agent">("");
-  const [effort, setEffort] = useState<Effort>("off");
-  const [maxOutput, setMaxOutput] = useState<number | null>(null);
-  const [preset, setPreset] = useState("custom");
-  const [useMemory, setUseMemory] = useState(true);
-  const [retrievalTopK, setRetrievalTopK] = useState(4);
-  const [topP, setTopP] = useState<number | null>(null);
-  const [samplingTopK, setSamplingTopK] = useState<number | null>(null);
-  const [repeatPenalty, setRepeatPenalty] = useState<number | null>(null);
-  const [seed, setSeed] = useState<number | null>(null);
+  const [effort, setEffort] = useState<Effort>(initialSettings.effort ?? "off");
+  const [maxOutput, setMaxOutput] = useState<number | null>(initialSettings.maxOutput ?? null);
+  const [preset, setPreset] = useState(initialSettings.preset ?? "custom");
+  const [useMemory, setUseMemory] = useState(initialSettings.useMemory ?? true);
+  const [retrievalTopK, setRetrievalTopK] = useState(initialSettings.retrievalTopK ?? 4);
+  const [topP, setTopP] = useState<number | null>(initialSettings.topP ?? null);
+  const [samplingTopK, setSamplingTopK] = useState<number | null>(initialSettings.samplingTopK ?? null);
+  const [repeatPenalty, setRepeatPenalty] = useState<number | null>(initialSettings.repeatPenalty ?? null);
+  const [seed, setSeed] = useState<number | null>(initialSettings.seed ?? null);
   const [usage, setUsage] = useState<{ used: number; budget: number; remaining: number; output_reserved: number; included_turns: number; total_turns: number; trimmed: boolean; context_window?: number; last_prompt_tokens?: number | null; last_completion_tokens?: number | null } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -158,7 +194,19 @@ export default function ChatPage() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [active, effort, maxOutput, messages, model, busy]);
 
-  const [temperature, setTemperature] = useState(0.3);
+  const [temperature, setTemperature] = useState(initialSettings.temperature ?? 0.3);
+  useEffect(() => {
+    if (!model) return;
+    try {
+      const data: StoredChatSettings = {
+        model, effort, maxOutput, preset, temperature, useMemory, retrievalTopK,
+        topP, samplingTopK, repeatPenalty, seed,
+      };
+      window.localStorage.setItem(CHAT_SETTINGS_KEY, JSON.stringify(data));
+    } catch {
+      /* localStorage may be unavailable in private or restricted contexts. */
+    }
+  }, [model, effort, maxOutput, preset, temperature, useMemory, retrievalTopK, topP, samplingTopK, repeatPenalty, seed]);
   const [steps, setSteps] = useState<{ seq: number; kind: string; data: Record<string, unknown> }[]>([]);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
