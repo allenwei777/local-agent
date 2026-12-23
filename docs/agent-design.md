@@ -1,3 +1,5 @@
+> 状态：本文保留首批 Agent 设计与实现记录。当前代码在此基础上增加了：可选本机只读诊断工具（`check_port`/`system_info`，需逐任务显式授权）、项目记忆上下文、自动模式知识库探测（见 [knowledge-design.md](knowledge-design.md#自动模式知识库探测)）以及持久化任务/运行查询接口。当前范围以 [architecture.md](architecture.md) 与代码为准。
+
 # Agent 工具执行技术方案
 
 ## 目标与边界

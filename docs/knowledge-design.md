@@ -2,8 +2,8 @@
 
 ## 目标
 
-单机导入 Markdown/TXT（单文件不超过32MB；多文件可合并为一本书），以结构切片保存并索引，支持
-十几万字资料的局部问题检索；回答附真实片段链接。不是一次性全文通读。
+> 当前状态：本文已同步当前实现。支持 Markdown / TXT / JSON / JSONL / CSV / TSV / YAML / XML / HTML / 常见代码文件 / XLSX / DOCX / PPTX / PDF（默认单文件不超过 32MB；PDF / Office 仅提取文本，无 OCR），以结构切片保存并索引，支持
+十几万字资料的局部问题检索；回答附真实片段链接，不是一次性全文通读。当前知识库页面按文件独立导入，支持搜索、重命名、重建索引、删除与原文/片段预览；`/api/documents/batch` 合并接口保留供 API 调用，页面不再提供合并成书选项。自动模式探测见文末「自动模式知识库探测」。
 
 ## 数据与一致性
 
@@ -36,10 +36,11 @@ LanceDB同步操作放线程，不阻塞事件循环；所有写操作串行。
 ## API
 
 - POST /api/documents 单文件上传，返回文档ID/索引状态。
-- POST /api/documents/batch 多文件导入；merge=true 时按文件名生成卷标题并合并为一本书。
+- POST /api/documents/batch 多文件导入；merge=true 时按文件名生成卷标题并合并为一本书（API 能力；当前页面按文件独立导入）。
 - GET /api/documents 列表与进度。
 - GET /api/documents/{id}?offset=&limit= 分页元数据、分段与片段，不再返回全文。
 - GET /api/documents/{id}/chunks/{chunk_id} 引用定位，返回目标片段及前后邻接片段。
+- PATCH /api/documents/{id} 重命名文档标题（标题 1–200 字符，自动去除首尾空白）。
 - POST /api/documents/{id}/reindex 重建任务。
 - DELETE /api/documents/{id} 删除文件、元数据、向量。
 - POST /api/knowledge/search 返回可预览引用片段。
@@ -50,10 +51,11 @@ LanceDB同步操作放线程，不阻塞事件循环；所有写操作串行。
 
 ## 安全及失败处理
 
-仅.md/.markdown/.txt；UTF-8、尺寸验证，不执行frontmatter、不跟随附件链接。
-文档片段作为不可信证据，不能修改系统指令或授予工具权限。路径只来自服务端
-生成；引用检索只在已导入集合内。索引与LLM并发控制，不允许无限任务堆积。
-不下载PDF解析/OCR，也不读取其他本地目录。
+按后端白名单校验扩展名（文本、代码、结构化文件、XLSX/DOCX/PPTX/PDF），校验非空与尺寸；
+PDF / Office 仅提取文本，不做 OCR。文本解码兼容 UTF-8（含 BOM）与 GB18030，不执行
+frontmatter、不跟随附件链接。文档片段作为不可信证据，不能修改系统指令或授予工具权限；
+路径只来自服务端生成，引用检索只在已导入集合内。索引与 LLM 并发控制，不允许无限任务堆积；
+不读取配置数据目录之外的本地路径，也不执行模型生成的 HTML。
 
 ## 验收与批次
 

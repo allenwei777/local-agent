@@ -6,17 +6,25 @@ features. The application is not a multi-tenant service or a security sandbox.
 
 ## Runtime layers
 
-- React/TypeScript/Vite: single navigation/history sidebar, central chat/terminal,
-  right question/context inspector, documents, background jobs and execution history.
-- FastAPI: loopback API, SSE chat and packaged static Web UI.
-- `ollama_client.py`: installed-model validation, streaming chat, structured
-  tool decisions and dense embedding calls to local Ollama only.
-- `knowledge.py` + `ingest/chunker.py`: upload validation, heading/fence-aware
-  chunking, serial indexing, status and hybrid retrieval.
-- `agent/toolbox.py` + `agent/executor.py`: registered read-only tools,
-  argument checks, bounded model/tool/observation loop and source labeling.
+- React/TypeScript/Vite + Ant Design: single navigation/history sidebar and pages for
+  chat, knowledge-base file management/preview, experimental material precheck,
+  experimental rule studio, terminal, browser reader, project memory, background
+  jobs and execution history; chat supports Markdown/math/code rendering and vision images.
+- FastAPI: loopback API, SSE chat, packaged static Web UI and local admin-independent jobs.
+- `ollama_client.py`: installed-model validation, streaming chat with optional thinking
+  levels, structured tool decisions and dense embedding calls to local Ollama only.
+- `knowledge.py` + `ingest/chunker.py`: upload validation for text/code/structured/Office/PDF
+  text formats (PDF/Office text only, no OCR), heading/fence-aware chunking, serial indexing,
+  status, hybrid retrieval and auto-mode probe filtering.
+- `agent/toolbox.py` + `agent/executor.py`: registered read-only tools, argument checks,
+  bounded model/tool/observation loop and source labeling; optional diagnostics
+  (`check_port`/`system_info`) require per-task opt-in.
 - `jobs.py`: lifespan-owned worker, model-lock scheduling and task lifecycle.
-- `store/`: SQLite business records and rebuildable LanceDB vector index.
+- `precheck.py` / `precheck_workflow.py`, `rule_studio*.py`: experimental synthetic
+  material-precheck workflow and PRD-to-rule studio with separate SQLite files.
+- `store/`: SQLite business records (documents/chunks/FTS5, conversations/messages,
+  images, runs/events, jobs, projects/memories), rebuildable LanceDB vector index,
+  and separate precheck/rule-studio databases.
 
 ## Optional browser reader
 
@@ -34,11 +42,16 @@ navigation is not certified until user installs and validates it.
 
 ## RAG data flow
 
-1. UTF-8 Markdown/TXT upload → local random-ID file and SQLite document record.
+1. Text/code/structured/Office/PDF-text upload (32 MB default limit; the UI imports files
+   independently, `/api/documents/batch` can still merge) → local random-ID file and SQLite
+   document record; unsupported/empty/oversized files are rejected with clear errors.
 2. Heading/fence-aware chunks → local dense embeddings → LanceDB index.
 3. Query → cosine vector candidates + SQLite FTS5 English terms/Chinese bigrams.
 4. RRF fusion and ready-document filtering → bounded evidence context.
-5. Local model answer → persisted labeled citations and links to source chunks.
+5. Auto mode (`mode=auto`) may probe ready documents when the initial route is plain chat:
+   keep semantic hits within cosine distance ≤ 0.45, fuse with FTS5, switch to `knowledge`
+   with citations on a hit, or fall back to `chat` on no evidence (explicit modes bypass it).
+6. Local model answer → persisted labeled citations and links to source chunks.
 
 SQLite is the document/chunk/status authority. LanceDB is a rebuildable vector
 copy, not a second independent business database. Top-K evidence retrieval does
@@ -130,11 +143,16 @@ verification passed/failed. See [quality report](quality-acceptance-report.md).
   approvals and actual outputs. Rename changes title only; delete refuses active tasks and
   otherwise removes the conversation's task/step records.
 - `documents` / `chunks` / FTS5: uploaded metadata, chunk text and keyword index.
-- `conversations` / `messages`: history, reply state and source citations.
+- `conversations` / `messages`: history, reply state, source citations and optional images.
+- `images` / local image files: vision upload metadata and per-message attachments.
 - `runs` / `run_events`: durable model/tool action records.
 - `jobs`: instructions, diagnostic scope, status, timestamps, result, error and
   related conversation/run/retry parent. Linked conversations cannot be deleted
   via the ordinary chat endpoint. Task deletion is not implemented.
+- Projects and long-term memory (`projects`/`memories`): explicit boundaries, human
+  confirmation and version replacement; model-extracted candidates require confirmation.
+- `precheck-workflows.db` and `rule-studio.db`: experimental precheck workflows and
+  rule-studio drafts/confirmed versions, separate from the main conversation store.
 
 ## Offline and capability boundary
 

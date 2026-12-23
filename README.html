@@ -829,7 +829,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-book" /></svg></div>
             <h3>知识库</h3>
-            <p>支持 Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/常见代码文件/XLSX/DOCX/PPTX/PDF 上传（单文件默认上限 32MB；多文件可合并为一本书；PDF/Office 仅提取文本，无 OCR）、标题/代码围栏感知切片、索引进度、失败重试、嵌入索引断点续跑、分页原文与引用片段窗口、删除、内容去重。对话输入区可直接附加资料，附件只作用于当前会话，不影响其他会话检索。</p>
+            <p>支持 Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/常见代码文件/XLSX/DOCX/PPTX/PDF 上传（单文件默认上限 32MB；页面支持多文件批量导入并按文件独立入库，`/api/documents/batch` 合并接口保留；PDF/Office 仅提取文本，无 OCR）、标题/代码围栏感知切片、索引进度、失败重试、嵌入索引断点续跑、搜索、重命名、分页原文与引用片段预览、删除、内容去重。对话输入区可直接附加资料，附件只作用于当前会话，不影响其他会话检索。</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-quote" /></svg></div>
@@ -884,7 +884,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-book" /></svg></div>
             <h3>Knowledge base</h3>
-            <p>Supports Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF upload (default 32 MB per file; multiple files can be merged into one book; PDF/Office extract text only, no OCR), heading/code-fence-aware chunking, indexing progress, failure retry, resumable embedding indexing, paginated source text and citation chunk windows, deletion, and content deduplication. Attach material directly from the composer; attachments apply only to the current conversation and do not affect retrieval in other conversations.</p>
+            <p>Supports Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF upload (default 32 MB per file; the UI imports multiple files independently while `/api/documents/batch` merge remains available; PDF/Office extract text only, no OCR), heading/code-fence-aware chunking, indexing progress, failure retry, resumable embedding indexing, search, rename, paginated source/chunk preview, deletion, and content deduplication. Attach material directly from the composer; attachments apply only to the current conversation and do not affect retrieval in other conversations.</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-quote" /></svg></div>
@@ -1095,7 +1095,7 @@ bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh</code></pre>
         </div>
-        <p>打开 <strong>http://127.0.0.1:8000/</strong>。默认模型来自 <code class="inline">.env</code>（示例为 <code class="inline">qwen3:14b</code>）；工作模式默认自动判断（普通对话 / 资料检索 / 只读工具），模型选择弹层可切换模型并调整思考强度与输出上限。识图问答需切换到标注「识图」的已安装本地模型。知识问答前先到知识库导入资料，等待状态“可检索”；支持 Markdown/TXT/JSON/CSV/YAML/XML/HTML/代码/XLSX/DOCX/PPTX/PDF（单文件默认上限 32MB，多文件可合并为一本书；PDF/Office 仅提取文本，无 OCR）。</p>
+        <p>打开 <strong>http://127.0.0.1:8000/</strong>。默认模型来自 <code class="inline">.env</code>（示例为 <code class="inline">qwen3:14b</code>）；工作模式默认自动判断（普通对话 / 资料检索 / 只读工具），模型选择弹层可切换模型并调整思考强度与输出上限。识图问答需切换到标注「识图」的已安装本地模型。知识问答前先到知识库导入资料，等待状态“可检索”；支持 Markdown/TXT/JSON/CSV/YAML/XML/HTML/代码/XLSX/DOCX/PPTX/PDF（单文件默认上限 32MB，页面多文件独立入库；PDF/Office 仅提取文本，无 OCR）。</p>
         <h3>第一次体验</h3>
         <ol>
           <li>导入 <code class="inline">examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。</li>
@@ -1122,7 +1122,7 @@ bash scripts/ollama.sh pull qwen3:14b
 bash scripts/ollama.sh pull bge-m3
 bash scripts/start.sh</code></pre>
         </div>
-        <p>Open <strong>http://127.0.0.1:8000/</strong>. The default model comes from <code class="inline">.env</code> (sample: <code class="inline">qwen3:14b</code>); the work mode is chosen automatically per turn (chat / document retrieval / read-only tools), and the model picker switches models and adjusts thinking effort and output limit. Image Q&amp;A requires switching to an installed local model marked as vision. Before knowledge Q&amp;A, import material into the knowledge base and wait for “searchable”; supports Markdown/TXT/JSON/CSV/YAML/XML/HTML/code/XLSX/DOCX/PPTX/PDF (32 MB per file default, multiple files can be merged into one book; PDF/Office extract text only, no OCR).</p>
+        <p>Open <strong>http://127.0.0.1:8000/</strong>. The default model comes from <code class="inline">.env</code> (sample: <code class="inline">qwen3:14b</code>); the work mode is chosen automatically per turn (chat / document retrieval / read-only tools), and the model picker switches models and adjusts thinking effort and output limit. Image Q&amp;A requires switching to an installed local model marked as vision. Before knowledge Q&amp;A, import material into the knowledge base and wait for “searchable”; supports Markdown/TXT/JSON/CSV/YAML/XML/HTML/code/XLSX/DOCX/PPTX/PDF (32 MB per file default, multiple files imported independently in the UI; PDF/Office extract text only, no OCR).</p>
         <h3>First run</h3>
         <ol>
           <li>Import <code class="inline">examples/sample-knowledge.md</code> and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&amp;A with citations.</li>

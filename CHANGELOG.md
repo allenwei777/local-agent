@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PATCH /api/documents/{id}` for renaming.
 
 ### Documentation and packaging
+- Audited project documentation against current code and synced outdated statements:
+  README/README.en/README.html knowledge formats and page import behavior, architecture
+  modules/data flow/SQLite records, knowledge design formats/API/security, setup versions
+  and Agent tools, models reference deployment, roadmap checkboxes, workbench layout,
+  problem log, acceptance snapshot note, and evolution history.
 - Restyled the GitHub README to match the GitHub Pages visual system: theme-aware SVG hero
   banner, dark status/nav pills, GitHub alert callout, split capability tables, numbered section
   eyebrows, and a centered footer.

@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- Python 3.11–3.14. Python 3.14 is used for local phase-1 tests; CI uses 3.12.
-  Knowledge/LanceDB dependencies are installed by setup and tested locally on 3.14.
+- Python 3.11–3.14. CI runs the backend matrix on 3.11 / 3.12 / 3.14; local setup and
+  tests were validated on 3.14.
 - Node **20.19+ or 22.12+** (Vite 7), npm.
 - Ollama installed separately and running locally. Only installed local chat
   models are accepted; cloud stubs and embedding-only models are blocked.
@@ -30,10 +30,17 @@ Model selection verifies capabilities before any message is sent to Ollama.
 No weights are downloaded by `setup.sh`, the app or its model-list endpoint.
 
 The embedding model is required for knowledge indexing/search, but not free chat.
-Download `bge-m3` using `bash scripts/ollama.sh pull bge-m3`. Markdown/TXT upload
-returns pending/indexing/ready/error status; failures can be reindexed. The Agent
-mode exposes only imported knowledge reading/search and arithmetic calculation.
-Model steps and tool results are stored and can be reopened from a message.
+Download `bge-m3` using `bash scripts/ollama.sh pull bge-m3`. Supported uploads are
+Markdown / TXT / JSON / JSONL / CSV / TSV / YAML / XML / HTML / common code / XLSX /
+DOCX / PPTX / PDF (PDF/Office extract text only, no OCR; 32 MB per file by default);
+they return pending/indexing/ready/error status and failures can be reindexed. The
+knowledge page imports multiple files independently (it also supports search, rename,
+reindex, delete and source/chunk preview; `/api/documents/batch` merge remains available
+through the API). Agent mode exposes imported knowledge reading/search, bounded arithmetic
+and, only with per-task opt-in, read-only `check_port`/`system_info` diagnostics. Auto
+mode also probes ready documents with a semantic distance cutoff; see
+[知识库设计](knowledge-design.md#自动模式知识库探测). Model steps and tool
+results are stored and can be reopened from a message.
 
 ## Background tasks
 
@@ -141,6 +148,8 @@ cd backend
 cd ../frontend
 npm test
 npm run build
+cd ../browser-extension
+npm test
 ```
 
 The local launcher `scripts/ollama.sh` accepts the CLI in PATH or the official

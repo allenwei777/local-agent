@@ -56,7 +56,7 @@ The first release is a single-user, single-machine developer product, not a mult
 | Module | Capability | Status |
 | --- | --- | --- |
 | Chat | Local models, streaming answers (including thinking), stop generation, SQLite restore; vision models accept image Q&A (PNG/JPEG/WebP, ≤8 MB each, up to 6 per message) | Available |
-| Knowledge base | Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF import (32 MB per file by default, multiple files merged into one book; PDF/Office extract text only, no OCR), structure-aware chunking, resumable indexing, paginated preview, citation jump-back | Available |
+| Knowledge base | Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF upload (32 MB per file by default; the UI imports multiple files independently while `/api/documents/batch` merge remains available; PDF/Office extract text only, no OCR), structure-aware chunking, resumable indexing, search, rename, reindex, delete, source/chunk preview and citation jump-back | Available |
 | Citation Q&A | LanceDB vectors + SQLite FTS5 Chinese bigram recall, RRF fusion; citations persist with history | Available |
 | Auto routing | Default `auto` mode picks chat / knowledge Q&A / read-only tools by deterministic intent cues without an extra model call. When a text question lands in chat while ready documents exist and no image is attached, it runs one local semantic probe (LanceDB cosine distance ≤ 0.45): hits switch to knowledge Q&A with citations, misses fall back to chat; API callers can still pass an explicit mode | Available |
 | Project memory | Project boundaries, human confirmation, version replacement, up to 6 recalled items | Available |

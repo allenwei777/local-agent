@@ -29,12 +29,13 @@ The phase sections below describe historical delivery milestones, not one combin
 ## Phase 2 — Ingestion pipeline
 - [x] Markdown parse → structural chunk → embed → LanceDB index.
 - [x] Document list / delete / reindex in the UI.
-- [ ] Reserved PDF / Word parser interfaces.
+- [x] Text/code/structured/Office/PDF text extraction (PDF/Office text only, no OCR).
 
 ## Phase 3 — RAG QA
 - [x] Hybrid retrieval (semantic + keyword), Top-K, citation payload.
 - [x] Grounded prompt composition with source citations.
 - [x] Citation cards linking back to the source chunk.
+- [x] Auto-mode semantic knowledge probe with cosine cutoff and chat fallback (see [knowledge-design.md](knowledge-design.md#自动模式知识库探测)).
 
 ## Phase 4 — Experience
 - [x] Multi-session management, history view, rename/export.
@@ -43,7 +44,7 @@ The phase sections below describe historical delivery milestones, not one combin
 - [x] Standalone execution history page and packaged local web startup.
 - [x] Synthetic 151K-character document indexing and exact recall smoke test.
 - [x] Temperature and mode controls.
-- [ ] Per-turn output-token/Top-K tuning.
+- [x] Per-turn thinking effort, output limit, retrieval Top-K, presets and sampling controls.
 
 ## Phase 6 — Background task center
 - [x] Persisted jobs, request-independent execution and bounded queue.
@@ -70,5 +71,14 @@ The phase sections below describe historical delivery milestones, not one combin
 ## Phase 5 — Agent & extensions
 - [x] Tool registration and bounded model → tool → observation loop.
 - [x] Durable execution records, source cards and inspection UI.
-- [ ] Layered memory (short-term / long-term).
-- [ ] Optional: code-specialized model, multimodal, desktop shell.
+- [x] Project-scoped long-term memory with human confirmation and version replacement.
+- [x] Local vision image Q&A (PNG/JPEG/WebP, up to 6 images / message).
+- [ ] Optional: code-specialized model, desktop shell.
+
+## Current workbench additions
+
+- [x] Knowledge-base file manager: two-column file list + source preview, drag-and-drop multi-file import, search, rename, reindex and delete; `/api/documents/batch` merge remains API-only.
+- [x] Material precheck experimental workflow and Aim 2 rule studio with separate SQLite stores.
+- [x] Browser reader 0.2 persistent one-time pairing and background reconnect (catalogued in [browser-reader-implementation.md](browser-reader-implementation.md)).
+- [x] Open-source readiness: license/community files, CI matrix, release workflow, README/README.en/README.html and GitHub Pages site.
+- [x] Auto-mode knowledge probe documented in README and [knowledge-design.md](knowledge-design.md).

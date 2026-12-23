@@ -57,7 +57,7 @@
 | 模块 | 能力 |
 | --- | --- |
 | 对话 | 本地模型、流式回答（含思考过程）、停止生成、SQLite 会话恢复；识图模型可上传图片问答（PNG/JPEG/WebP，单张 ≤8MB，每条最多 6 张） |
-| 知识库 | Markdown / TXT / JSON / JSONL / CSV / TSV / YAML / XML / HTML / 常见代码文件 / XLSX / DOCX / PPTX / PDF 导入（默认 32MB / 文件，多文件合并成书；PDF / Office 仅提取文本，无 OCR）、结构切片、断点续跑索引、分页预览、引用回跳 |
+| 知识库 | Markdown / TXT / JSON / JSONL / CSV / TSV / YAML / XML / HTML / 常见代码文件 / XLSX / DOCX / PPTX / PDF 上传（默认 32MB / 文件；页面支持多文件批量导入并按文件独立入库，`/api/documents/batch` 合并接口保留；PDF / Office 仅提取文本，无 OCR）、结构切片、断点续跑索引、搜索、重命名、重建索引、删除、原文与片段预览、引用回跳 |
 | 引用问答 | LanceDB 向量 + SQLite FTS5 中文二元词召回，RRF 融合；引用随历史保存 |
 | 自动路由 | 默认 `auto` 按确定性意图线索选择自由对话 / 知识库问答 / 只读工具；若初始落入自由对话、知识库有 ready 文档且无图片，会做一次本地语义探测（LanceDB cosine 距离 ≤ 0.45），命中切到知识库问答并附引用，无命中回退自由对话；不额外调用模型分类，API 可显式指定模式 |
 | 项目记忆 | 项目边界、人工确认、版本替代、最多 6 条 / 次召回 |
