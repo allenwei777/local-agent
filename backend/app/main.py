@@ -20,6 +20,7 @@ from app.ollama_client import OllamaChatModel, OllamaEmbeddingModel
 from app.precheck import PRECHECK_NUM_CTX_CAP, material_char_limit, precheck
 from app.precheck import make_router as make_precheck_router
 from app.precheck_rag import RuleIndex
+from app.precheck_rule_service import PrecheckRuleSetService
 from app.precheck_workflow import Workflow, make_workflow_router
 from app.routes import (
     browser,
@@ -32,6 +33,7 @@ from app.routes import (
     rule_studio,
     terminal,
 )
+from app.routes.precheck_rule_sets import make_router as make_precheck_rule_sets_router
 from app.rule_studio_service import RuleStudioService
 from app.store.browser import BrowserPairingStore
 from app.store.chats import ChatRepository
@@ -39,6 +41,7 @@ from app.store.db import get_connection
 from app.store.documents import DocumentRepository
 from app.store.jobs import JobRepository
 from app.store.memories import MemoryRepository
+from app.store.precheck_rules import PrecheckRuleSetRepository
 from app.store.rule_studio import RuleStudioRepository
 from app.store.runs import RunRepository
 from app.store.terminal import TerminalRepository
@@ -82,6 +85,8 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         await app.state.terminal.start()
         app.state.rule_studio = RuleStudioService(
             RuleStudioRepository(config.db_path.with_name('rule-studio.db')))
+        app.state.precheck_rule_sets = PrecheckRuleSetService(
+            PrecheckRuleSetRepository(config.db_path.with_name('precheck-rules.db')))
         try:
             yield
         finally:
@@ -184,6 +189,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         extract_timeout=precheck_timeout,
         max_material_chars=precheck_max_chars,
     )))
+    app.include_router(make_precheck_rule_sets_router(lambda: app.state.precheck_rule_sets))
     app.include_router(rule_studio.make_router(lambda: app.state.rule_studio))
 
     @app.get("/api/runs")
