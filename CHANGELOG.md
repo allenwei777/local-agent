@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Interface
+- Redesigned the knowledge base page: drag-and-drop upload zone with expanded supported file
+  types, summary stats, searchable document cards with type badges/status pills and quick
+  reindex/delete actions, plus a cleaner source preview with outline, chunk cards and citation
+  highlighting.
+
 ### Documentation and packaging
 - Restyled the GitHub README to match the GitHub Pages visual system: theme-aware SVG hero
   banner, dark status/nav pills, GitHub alert callout, split capability tables, numbered section
