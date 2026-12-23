@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Alert, Button, Collapse, Input, Modal, Select, Table, Tag, Typography } from "antd";
+import PrecheckReviewWorkspace from "./PrecheckReviewWorkspace";
 import PrecheckWorkflow, { revealRule } from "./PrecheckWorkflow";
 import "./precheck.css";
 
@@ -82,7 +83,7 @@ export default function PrecheckPage() {
 
   useEffect(() => {
     const request = new AbortController();
-    void fetch("/api/precheck/workflows/config", { signal: request.signal })
+    void fetch("/api/precheck/reviews/config", { signal: request.signal })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (request.signal.aborted || !data) return;
@@ -172,12 +173,18 @@ export default function PrecheckPage() {
           <Tag className="precheck-local" color="green">仅本机处理</Tag>
         </header>
 
-        <PrecheckWorkflow maxMaterialChars={maxMaterialChars} onViewRules={() => setShowRules(true)} />
+        <PrecheckReviewWorkspace />
         {showRules && <FullRulesDialog onClose={() => setShowRules(false)} />}
 
         <Collapse
           className="precheck-legacy flat-collapse"
           items={[{
+            key: "old-workflow",
+            label: "旧版材料预审实验（保留研究记录）",
+            children: (
+              <PrecheckWorkflow maxMaterialChars={maxMaterialChars} onViewRules={() => setShowRules(true)} />
+            ),
+          }, {
             key: "legacy",
             label: "规则试跑（不保存）",
             children: (

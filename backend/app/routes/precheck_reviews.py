@@ -20,6 +20,11 @@ class ReviewInput(BaseModel):
     applicant: str = Field(min_length=1, max_length=32)
 
 
+class ConfirmInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    draft_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 def make_router(get_service: Callable[[], PrecheckReviewService]) -> APIRouter:
     router = APIRouter(prefix="/api/precheck/reviews")
 
@@ -41,6 +46,17 @@ def make_router(get_service: Callable[[], PrecheckReviewService]) -> APIRouter:
     @router.get("")
     def list_reviews(limit: int = 50):
         return get_service().list(limit)
+
+    @router.get("/config")
+    def read_config():
+        return get_service().config()
+
+    @router.post("/{review_id}/confirm")
+    def confirm(review_id: str, data: ConfirmInput):
+        try:
+            return get_service().confirm(review_id, data.draft_id)
+        except PrecheckReviewError as exc:
+            return fail(exc)
 
     @router.get("/{review_id}")
     def get_review(review_id: str):

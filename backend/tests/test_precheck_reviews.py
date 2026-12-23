@@ -289,3 +289,81 @@ def test_material_injection_cannot_change_missing_or_invent_quote(tmp_path):
     assert exc.value.status == 502 and exc.value.code == "extraction_failed"
     assert exc.value.detail["code"] == "quote_mismatch"
     assert reviews2.get(exc.value.detail["review_id"])["status"] == "failed"
+
+
+def test_review_confirmation_records_only_when_draft_is_reviewable(tmp_path):
+    async def extractor(material):
+        if "手机：未知" in material["files"][0]["text"]:
+            return json.dumps({"facts": [
+                {"field": "申请人姓名", "present": True, "value": "小林",
+                 "evidence": [{"block_id": "F1:B1", "quote": "申请人：小林"}]},
+                {"field": "联系人邮箱", "present": False, "value": None, "evidence": []},
+                {"field": "手机号", "present": None, "value": None, "evidence": []},
+                {"field": "年龄", "present": False, "value": None, "evidence": []},
+            ]}, ensure_ascii=False)
+        return json.dumps({"facts": [
+            {"field": "申请人姓名", "present": True, "value": "小林",
+             "evidence": [{"block_id": "F1:B1", "quote": "申请人：小林"}]},
+            {"field": "联系人邮箱", "present": False, "value": None, "evidence": []},
+            {"field": "手机号", "present": True, "value": "13800000001",
+             "evidence": [{"block_id": "F1:B1", "quote": "手机号：13800000001"}]},
+            {"field": "年龄", "present": False, "value": None, "evidence": []},
+        ]}, ensure_ascii=False)
+
+    _, materials, reviews = setup(tmp_path, extractor)
+    material = upload_text(materials, "申请人：小林\n手机号：13800000001")
+    ready = asyncio.run(reviews.review(material["material_id"], RULE_SET["id"], RULE_SET["version"],
+                                       "campus", "student"))
+    draft_id = ready["draft"]["draft_id"]
+    with pytest.raises(PrecheckReviewError) as exc:
+        reviews.confirm(ready["review_id"], "0" * 64)
+    assert exc.value.status == 409 and exc.value.code == "draft_mismatch"
+    confirmed = reviews.confirm(ready["review_id"], draft_id)
+    assert confirmed["status"] == "completed"
+    assert confirmed["confirmation"]["draft_id"] == draft_id
+    again = reviews.confirm(ready["review_id"], draft_id)
+    assert again["confirmation"] == confirmed["confirmation"]
+    assert reviews.list()["reviews"][0]["status"] == "completed"
+
+    blocked_material = upload_text(materials, "申请人：小林\n手机：未知")
+    blocked = asyncio.run(reviews.review(blocked_material["material_id"], RULE_SET["id"], RULE_SET["version"],
+                                         "campus", "student"))
+    with pytest.raises(PrecheckReviewError) as exc:
+        reviews.confirm(blocked["review_id"], blocked["draft"]["draft_id"])
+    assert exc.value.status == 409 and exc.value.code == "blocking_fields"
+    assert exc.value.detail["fields"] == ["手机号"]
+    assert reviews.get(blocked["review_id"])["status"] == "draft_ready"
+    with pytest.raises(PrecheckReviewError) as exc:
+        reviews.confirm("missing", draft_id)
+    assert exc.value.status == 404
+
+
+def test_http_review_config_and_confirmation(tmp_path):
+    async def extractor(material):
+        return json.dumps({"facts": [
+            {"field": "申请人姓名", "present": True, "value": "小林",
+             "evidence": [{"block_id": "F1:B1", "quote": "申请人：小林"}]},
+            {"field": "联系人邮箱", "present": False, "value": None, "evidence": []},
+            {"field": "手机号", "present": True, "value": "13800000001",
+             "evidence": [{"block_id": "F1:B1", "quote": "手机号：13800000001"}]},
+            {"field": "年龄", "present": False, "value": None, "evidence": []},
+        ]}, ensure_ascii=False)
+
+    _, materials, reviews = setup(tmp_path, extractor)
+    material = upload_text(materials, "申请人：小林\n手机号：13800000001")
+    app = FastAPI()
+    app.include_router(make_router(lambda: reviews))
+    with TestClient(app) as c:
+        config = c.get(f"{BASE}/config")
+        assert config.status_code == 200
+        assert config.json()["max_material_chars"] == 48000
+        assert config.json()["model"] == "qwen4-test"
+        created = c.post(BASE, json={"material_id": material["material_id"],
+                                     "rule_set_id": RULE_SET["id"], "version": RULE_SET["version"],
+                                     "event": "campus", "applicant": "student"}).json()
+        draft_id = created["draft"]["draft_id"]
+        bad = c.post(f"{BASE}/{created['review_id']}/confirm", json={"draft_id": "0" * 64})
+        assert bad.status_code == 409 and bad.json()["code"] == "draft_mismatch"
+        ok = c.post(f"{BASE}/{created['review_id']}/confirm", json={"draft_id": draft_id})
+        assert ok.status_code == 200 and ok.json()["status"] == "completed"
+        assert c.post(f"{BASE}/{created['review_id']}/confirm", json={"draft_id": "bad"}).status_code == 422

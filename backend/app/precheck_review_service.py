@@ -138,5 +138,34 @@ class PrecheckReviewService:
             raise PrecheckReviewError(404, "not_found", "没有找到这次材料预审")
         return payload
 
+    def confirm(self, review_id: str, draft_id: str) -> dict:
+        payload = self.get(review_id)
+        if payload["status"] not in ("draft_ready", "completed"):
+            raise PrecheckReviewError(409, "not_ready", "草稿尚未生成，不能确认")
+        draft = payload.get("draft") or {}
+        if draft.get("draft_id") != draft_id:
+            raise PrecheckReviewError(409, "draft_mismatch", "草稿标识不匹配，请重新核对当前草稿")
+        blocking = draft.get("blocking") or []
+        if blocking:
+            raise PrecheckReviewError(
+                409, "blocking_fields",
+                f"存在不能确认的字段：{'、'.join(blocking)}。请先核对依据，不能确认完成",
+                {"fields": blocking},
+            )
+        if payload["status"] == "completed":
+            return payload
+        payload["confirmation"] = {"draft_id": draft_id, "confirmed_at": _now()}
+        payload["status"] = "completed"
+        self.repo.save(payload)
+        return payload
+
     def list(self, limit: int = 50) -> dict:
         return {"reviews": self.repo.list_reviews(max(1, min(limit, 100)))}
+
+    def config(self) -> dict:
+        return {
+            "max_material_chars": self.max_material_chars,
+            "model": self.model,
+            "num_ctx": self.options.get("num_ctx"),
+            "extract_timeout_seconds": self.extract_timeout,
+        }
