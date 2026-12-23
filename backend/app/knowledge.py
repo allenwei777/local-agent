@@ -270,7 +270,13 @@ class KnowledgeService:
             "target_chunk_id": chunk_id,
         }
 
-    async def search(self, query: str, top_k=6, document_ids: list[str] | None = None):
+    async def search(
+        self,
+        query: str,
+        top_k=6,
+        document_ids: list[str] | None = None,
+        max_distance: float | None = None,
+    ):
         ready = self.repo.ready_ids()
         if document_ids is not None:
             allowed = set(document_ids)
@@ -281,6 +287,12 @@ class KnowledgeService:
         semantic = await self.store.search(
             vector, top_k=top_k * 3, accessible_document_ids=ready
         )
+        if max_distance is not None:
+            semantic = [
+                row
+                for row in semantic
+                if float(row.get("_distance", 0.0)) <= max_distance
+            ]
         lexical = self.repo.lexical(
             query, top_k * 3, document_ids=ready if document_ids is not None else None
         )

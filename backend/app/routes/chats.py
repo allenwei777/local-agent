@@ -262,11 +262,23 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
         call_effort = effort_level if is_long_model(model) else None
         citations = []
         grounded = text
-        if body.use_knowledge_base or mode == "knowledge":
+        # In auto mode, probe the local knowledge base for ordinary questions and only
+        # keep evidence that is semantically close; otherwise fall back to plain chat.
+        auto_knowledge_probe = (
+            auto_selected
+            and mode == "chat"
+            and not body.use_knowledge_base
+            and ready_documents > 0
+            and not image_payloads
+        )
+        if body.use_knowledge_base or mode == "knowledge" or auto_knowledge_probe:
             chunks = []
             try:
                 chunks = await state.knowledge.search(
-                    text, min(body.top_k or 4, 6), document_ids=search_scope
+                    text,
+                    min(body.top_k or 4, 6),
+                    document_ids=search_scope,
+                    max_distance=0.45 if auto_knowledge_probe else None,
                 )
             except Exception as exc:
                 if not auto_selected or body.use_knowledge_base:
@@ -303,6 +315,8 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
                         "indexing, import documents, or use chat mode.",
                     )
             else:
+                if auto_knowledge_probe:
+                    mode = "knowledge"
                 evidence = "\n\n".join(
                     f"[{i + 1}] {c['document_title']} / {c['heading']}\n{c['snippet']}"
                     for i, c in enumerate(citations)

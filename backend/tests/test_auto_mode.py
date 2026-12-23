@@ -86,3 +86,49 @@ def test_auto_mode_meta_and_tool_route(tmp_path):
         assert frames[0]["mode"] == "agent"
         assert any(f["type"] == "step" for f in frames)
         assert "32768" in "".join(f.get("content") or "" for f in frames if f["type"] == "token")
+
+
+def test_auto_mode_probes_knowledge_and_falls_back(tmp_path):
+    class ProbeEmbedding:
+        async def aembed(self, texts):
+            return [[1.0, 0.0] if ("蓝莓" in text or "超时" in text) else [0.0, 1.0] for text in texts]
+
+    class ProbeModel:
+        def __init__(self):
+            self.last_messages = []
+
+        async def list_models(self):
+            return [{"name": "test:local", "size": 1}]
+
+        async def validate_model(self, name):
+            return None
+
+        async def achat(self, messages, **kwargs):
+            self.last_messages = messages
+            yield "回答"
+
+    settings = Settings(
+        _env_file=None, db_path=tmp_path / "c.db", data_dir=tmp_path,
+        lancedb_dir=tmp_path / "l", llm_model="test:local",
+    )
+    model = ProbeModel()
+    app = create_app(settings, model)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        app.state.knowledge.embedding = ProbeEmbedding()
+        uploaded = client.post("/api/documents", files={"file": ("blue.md", "蓝莓超时73秒。")})
+        assert uploaded.status_code == 200, uploaded.text
+        client.portal.call(app.state.knowledge.queue.join)
+
+        def send(message):
+            response = client.post("/api/chats/stream", json={"message": message, "model": "test:local"})
+            assert response.status_code == 200, response.text
+            return [json.loads(f[6:]) for f in response.text.strip().split("\n\n")]
+
+        grounded = send("超时多少")
+        assert grounded[0]["type"] == "meta" and grounded[0]["mode"] == "knowledge"
+        assert any(f["type"] == "citation" for f in grounded)
+        assert any("73秒" in str(message.content) for message in model.last_messages)
+
+        unrelated = send("帮我写一段排序代码")
+        assert unrelated[0]["mode"] == "chat"
+        assert not any(f["type"] == "citation" for f in unrelated)
