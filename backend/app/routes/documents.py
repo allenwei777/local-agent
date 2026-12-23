@@ -113,6 +113,23 @@ async def chunk_window(key: str, chunk_id: str, request: Request):
         raise HTTPException(404, "Document or chunk not found") from exc
 
 
+class RenameDocument(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@router.patch("/api/documents/{key}")
+async def rename_document(key: str, body: RenameDocument, request: Request):
+    valid(key)
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(400, "Title cannot be empty")
+    try:
+        await service(request).rename(key, title)
+        return {"updated": key, "title": title}
+    except KeyError as exc:
+        raise HTTPException(404, "Document not found") from exc
+
+
 @router.post("/api/documents/{key}/reindex")
 async def reindex(key: str, request: Request):
     valid(key)

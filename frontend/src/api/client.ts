@@ -115,6 +115,14 @@ export async function getDocument(id: string, offset = 0, limit = 20): Promise<D
 export async function getDocumentChunk(id: string, chunkId: string): Promise<DocumentChunkWindow> {
   return parseJson(await fetch(`/api/documents/${encodeURIComponent(id)}/chunks/${encodeURIComponent(chunkId)}`));
 }
+export async function renameDocument(id: string, title: string): Promise<void> {
+  await parseJson(await fetch(`/api/documents/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title }),
+  }));
+}
+
 export async function reindexDocument(id: string): Promise<void> {
   await parseJson(await fetch(`/api/documents/${encodeURIComponent(id)}/reindex`, { method: "POST" }));
 }

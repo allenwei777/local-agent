@@ -179,6 +179,13 @@ class DocumentRepository:
                     (status, progress, error, now(), key),
                 )
 
+    def rename(self, key: str, title: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "UPDATE documents SET title=?,updated_at=? WHERE document_id=?",
+                (title, now(), key),
+            )
+
     def delete(self, key: str):
         with self.conn:
             for c in self.chunks(key):

@@ -160,6 +160,12 @@ class KnowledgeService:
         await self.queue.put(key)
         return self.repo.get(key)
 
+    async def rename(self, key: str, title: str) -> None:
+        async with self.operation:
+            if not self.repo.get(key):
+                raise KeyError(key)
+            self.repo.rename(key, title)
+
     async def reindex(self, key):
         doc = self.repo.get(key)
         if not doc:

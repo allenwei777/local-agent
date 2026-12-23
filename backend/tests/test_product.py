@@ -117,6 +117,13 @@ def test_batch_import_and_paged_preview(tmp_path):
         assert window.status_code == 200
         assert window.json()["target_chunk_id"] == chunk_id
         assert c.get(f"/api/documents/{key}/chunks/nope").status_code == 404
+        renamed = c.patch(f"/api/documents/{key}", json={"title": "重命名后的书"})
+        assert renamed.status_code == 200 and renamed.json()["title"] == "重命名后的书"
+        assert any(
+            doc["document_id"] == key and doc["title"] == "重命名后的书"
+            for doc in c.get("/api/documents").json()["documents"]
+        )
+        assert c.patch(f"/api/documents/{key}", json={"title": "   "}).status_code == 400
         assert c.delete(f"/api/documents/{key}").status_code == 200
 
 
