@@ -61,3 +61,38 @@ LanceDB同步操作放线程，不阻塞事件循环；所有写操作串行。
 批次2：检索、聊天引用、知识UI（上传状态/预览/删除/重建），真实embedding+LLM
 回归和浏览器操作通过commit，再整体push。测试包含中文精确词、代码标题、
 索引失败/restart、删除后无召回、无文档、路径/扩展/大小拒绝及引用持久化。
+
+
+## 自动模式知识库探测
+
+当前实现（提交 `c5a080c`）在自动模式 `mode=auto` 下，对初始路由为 `chat` 的文本问题增加一次本地知识库探测：用户没有说出“文档/知识库/资料/原文”等词时，也能召回相关本地资料；无关问题则回退普通聊天，避免强行套用文档。
+
+### 触发条件
+
+需同时满足：
+
+- 请求 `mode=auto`（显式 `chat` / `knowledge` / `agent` 不探测）；
+- `use_knowledge_base` 未开启；
+- `route_mode` 初始判定为 `chat`（工具/计算请求进入 `agent`、寒暄与图片请求进入 `chat`，均不走探测）；
+- 知识库至少存在一份 `status=ready` 文档；
+- 当前消息没有图片附件。
+
+若会话通过 `document_ids` 绑定了文档，`route_mode` 已直接进入 `knowledge`，不会走探测分支。检索范围优先使用会话绑定文档，否则覆盖全部 ready 文档。
+
+### 检索与判定
+
+1. 调用 `KnowledgeService.search(text, top_k=min(body.top_k or 4, 6), document_ids=search_scope, max_distance=0.45)`。
+2. 本地 `bge-m3` 编码问题；LanceDB 基于 cosine 距离返回向量近邻，自动探测只保留 `_distance <= 0.45` 的结果。
+3. SQLite FTS5 的中文二元词 / 英文词召回不受距离过滤影响；两路结果按 RRF 融合：
+   `score = Σ 1 / (60 + rank + 1)`。
+4. 片段再按上下文预算裁剪并生成 `citations`：
+   - **有证据**：在 SSE `meta` 事件发送前把 `mode` 切为 `knowledge`，先发送 `citation` 事件，再以带编号证据的 grounded prompt 生成回答；引用写入消息记录，可回跳原文。
+   - **无证据**：保持 `mode=chat`，不附引用，按普通对话回答。
+
+### 异常与校准边界
+
+- 自动探测检索异常会被捕获并按无结果回退 `chat`；显式 `knowledge` 或 `use_knowledge_base=true` 的异常仍返回 503/409。
+- `0.45` 是按当前 `bge-m3` 与本地样本校准的经验阈值（相关示例距离约 0.27–0.37，无关问题约 0.54–0.70）。更换嵌入模型、语料分布或量化版本后需要重新校准。
+- 距离过滤只作用于语义召回；精确关键词仍可能通过 FTS5 命中。
+- 该机制不额外调用 LLM 分类器，只增加一次本地 embedding + LanceDB/FTS5 检索。
+- 回归测试：`backend/tests/test_auto_mode.py::test_auto_mode_probes_knowledge_and_falls_back`，覆盖自动命中（`mode=knowledge` + `citation` + 证据进入模型输入）与无关问题回退（`mode=chat`、无 `citation`）。

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Retrieval
+- Documented auto-mode knowledge probing (trigger conditions, cosine cutoff, RRF fallback,
+  calibration boundary and regression test) in README/README.en/README.html and
+  `docs/knowledge-design.md`.
 - Auto work mode now probes ready knowledge-base documents for ordinary questions using a
   cosine-distance cutoff and falls back to plain chat when nothing is relevant, so topical
   questions can retrieve knowledge without explicitly mentioning “文档” or “知识库”.

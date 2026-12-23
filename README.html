@@ -859,7 +859,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-reason" /></svg></div>
             <h3>自动路由与生成参数</h3>
-            <p>默认 <code class="inline">auto</code> 按确定性意图线索把每轮请求路由到自由对话、知识库问答或只读工具，不额外调用模型分类；模型选择弹层设置模型、思考强度、输出上限与预设，并保存在浏览器本地。</p>
+            <p>默认 <code class="inline">auto</code> 先按确定性意图线索把每轮请求路由到自由对话、知识库问答或只读工具，不额外调用模型分类；若初始落入自由对话、知识库有 ready 文档且消息没有图片，会用本地 <code class="inline">bge-m3</code> + LanceDB 做一次语义探测（仅保留 cosine 距离 ≤ 0.45 的片段），命中切到知识库问答并附引用，无命中回退自由对话。阈值按当前嵌入模型校准。模型选择弹层设置模型、思考强度、输出上限与预设，并保存在浏览器本地。</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-display" /></svg></div>
@@ -914,7 +914,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-reason" /></svg></div>
             <h3>Auto routing &amp; generation controls</h3>
-            <p>Default <code class="inline">auto</code> routes each turn to free chat, knowledge Q&amp;A, or read-only tools using deterministic intent cues without an extra model call; the model picker sets model, thinking effort, output limit, and presets, persisted in the browser.</p>
+            <p>Default <code class="inline">auto</code> first routes each turn to free chat, knowledge Q&amp;A, or read-only tools using deterministic intent cues without an extra model call; when a text question lands in chat while ready documents exist and no image is attached, it runs one local <code class="inline">bge-m3</code> + LanceDB semantic probe (cosine distance ≤ 0.45), switching to knowledge Q&amp;A with citations on a hit and falling back to chat on a miss. The cutoff is calibrated for the current embedding model. The model picker sets model, thinking effort, output limit, and presets, persisted in the browser.</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg><use href="#i-display" /></svg></div>

@@ -58,7 +58,7 @@ The first release is a single-user, single-machine developer product, not a mult
 | Chat | Local models, streaming answers (including thinking), stop generation, SQLite restore; vision models accept image Q&A (PNG/JPEG/WebP, ≤8 MB each, up to 6 per message) | Available |
 | Knowledge base | Markdown/TXT/JSON/JSONL/CSV/TSV/YAML/XML/HTML/common code/XLSX/DOCX/PPTX/PDF import (32 MB per file by default, multiple files merged into one book; PDF/Office extract text only, no OCR), structure-aware chunking, resumable indexing, paginated preview, citation jump-back | Available |
 | Citation Q&A | LanceDB vectors + SQLite FTS5 Chinese bigram recall, RRF fusion; citations persist with history | Available |
-| Auto routing | Default `auto` mode picks chat / knowledge Q&A / read-only tools by intent cues without an extra model call; API callers can still pass an explicit mode | Available |
+| Auto routing | Default `auto` mode picks chat / knowledge Q&A / read-only tools by deterministic intent cues without an extra model call. When a text question lands in chat while ready documents exist and no image is attached, it runs one local semantic probe (LanceDB cosine distance ≤ 0.45): hits switch to knowledge Q&A with citations, misses fall back to chat; API callers can still pass an explicit mode | Available |
 | Project memory | Project boundaries, human confirmation, version replacement, up to 6 recalled items | Available |
 | Agent | Knowledge search, document reading, controlled arithmetic; persisted tool events | Available |
 | Task center | Durable queue, cancellation, explicit retry, restart recovery | Available |
@@ -140,7 +140,7 @@ The guard scripts are reference local configuration and are not bundled in the r
 <details>
 <summary><strong>Chat, auto routing and generation controls</strong> · automatic mode, vision uploads, remembered settings</summary>
 
-New conversations default to `auto` mode: the backend routes each turn to free chat, knowledge Q&amp;A, or read-only Agent tools using deterministic intent cues without an extra model call; an explicit `mode` is still respected, and the current route appears in the right summary pane.
+New conversations default to `auto` mode: the backend first routes each turn to free chat, knowledge Q&amp;A, or read-only Agent tools using deterministic intent cues without an extra model call; an explicit `mode` is still respected, and the current route appears in the right summary pane. If a text question lands in chat while ready knowledge-base documents exist and no image is attached, the backend runs one local semantic probe with `bge-m3` + LanceDB and keeps only semantic hits with cosine distance ≤ 0.45 before RRF fusion with FTS5 results: relevant evidence switches the turn to knowledge Q&amp;A with citations, while no evidence falls back to free chat; selected citations are persisted with the message and emitted as `citation` events. The cutoff is calibrated empirically for the current `bge-m3` model and local sample set, so recalibrate it if the embedding model changes (see [Knowledge design · auto-mode knowledge probe](docs/knowledge-design.md#自动模式知识库探测)).
 
 The model picker switches installed local models, thinking effort (off/low/high/xhigh), output limit, and presets, and exposes advanced sampling parameters; settings persist in browser `localStorage`. Models with thinking capability stream their reasoning.
 
@@ -283,7 +283,7 @@ Repository source check: `python scripts/check-public.py`; it is an auxiliary ch
 | Document | Content | Type |
 | --- | --- | --- |
 | [Product plan](docs/product-plan.md) | Positioning, delivery boundaries, module order | Design |
-| [Knowledge base](docs/knowledge-design.md) | Import, chunking, hybrid retrieval, citations | Design |
+| [Knowledge base](docs/knowledge-design.md) | Import, chunking, hybrid retrieval, auto-mode probe and citations | Design |
 | [Long documents](docs/long-document-design.md) | 32 MB import, pagination, conversation scope; summaries not implemented | Design |
 | [Agent](docs/agent-design.md) | Tool registry, loop, budgets, events | Design |
 | [Browser reader](docs/browser-reader-implementation.md) | Extension pairing, read boundaries, acceptance | Implementation / acceptance |
