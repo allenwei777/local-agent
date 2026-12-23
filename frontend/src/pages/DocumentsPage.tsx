@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Alert, App, Button, Drawer, Input, Modal, Pagination, Spin, Tag, Tooltip } from "antd";
+import { Alert, App, Button, Collapse, Input, Modal, Pagination, Spin, Tag, Tooltip } from "antd";
 import {
   DeleteOutlined,
   EditOutlined,
-  EyeOutlined,
   FileTextOutlined,
   InboxOutlined,
   ReloadOutlined,
@@ -58,11 +57,9 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+function documentMeta(doc: DocumentMeta) {
+  const size = doc.char_count ? `${doc.char_count.toLocaleString()} 字` : formatSize(doc.byte_size);
+  return doc.segment_count ? `${size} · ${doc.segment_count} 段` : size;
 }
 
 export default function DocumentsPage() {
@@ -70,7 +67,6 @@ export default function DocumentsPage() {
   const [documents, setDocuments] = useState<DocumentMeta[]>([]);
   const [preview, setPreview] = useState<DocumentPreview | null>(null);
   const [windowTarget, setWindowTarget] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
@@ -87,21 +83,21 @@ export default function DocumentsPage() {
 
   const openPage = useCallback(async (id: string, offset = 0) => {
     const ticket = previewGate.current.begin();
-    selected.current = id; setActiveId(id); setPreview(null); setPreviewOpen(true); setPreviewLoading(true); setError(""); setWindowTarget(null);
+    selected.current = id; setActiveId(id); setPreview(null); setPreviewLoading(true); setError(""); setWindowTarget(null);
     try { const result = await getDocument(id, offset, PAGE_SIZE); if (previewGate.current.current(ticket)) setPreview(result); }
-    catch (e) { if (previewGate.current.current(ticket)) setError("文件内容加载失败：文档可能已删除，或本地服务暂时不可用。" + (e instanceof Error ? " " + e.message : "")); }
+    catch (e) { if (previewGate.current.current(ticket)) setError("来源不可用：文档可能已删除，或本地服务暂时不可用。" + (e instanceof Error ? " " + e.message : "")); }
     finally { if (previewGate.current.current(ticket)) setPreviewLoading(false); }
   }, []);
 
   const openChunk = useCallback(async (id: string, chunkId: string) => {
     const ticket = previewGate.current.begin();
-    selected.current = id; setActiveId(id); setPreview(null); setPreviewOpen(true); setPreviewLoading(true); setError(""); setWindowTarget(chunkId);
+    selected.current = id; setActiveId(id); setPreview(null); setPreviewLoading(true); setError(""); setWindowTarget(chunkId);
     try {
       const result = await getDocumentChunk(id, chunkId);
       if (previewGate.current.current(ticket)) {
         setPreview({ document: result.document, segments: result.segments, chunks: result.chunks, offset: 0, limit: result.chunks.length, chunk_total: result.chunk_total });
       }
-    } catch (e) { if (previewGate.current.current(ticket)) setError("引用片段加载失败：文档可能已删除，或本地服务暂时不可用。" + (e instanceof Error ? " " + e.message : "")); }
+    } catch (e) { if (previewGate.current.current(ticket)) setError("引用片段不可用：文档可能已删除，或本地服务暂时不可用。" + (e instanceof Error ? " " + e.message : "")); }
     finally { if (previewGate.current.current(ticket)) setPreviewLoading(false); }
   }, []);
 
@@ -145,7 +141,7 @@ export default function DocumentsPage() {
         await deleteDocument(id);
         if (selected.current === id) {
           previewGate.current.invalidate(); selected.current = null; setActiveId(null);
-          setPreview(null); setWindowTarget(null); setPreviewOpen(false); setPreviewLoading(false);
+          setPreview(null); setWindowTarget(null); setPreviewLoading(false);
         }
         message.success("文件已删除");
         await refresh();
@@ -169,6 +165,7 @@ export default function DocumentsPage() {
   };
 
   const readyCount = documents.filter(doc => doc.status === "ready").length;
+  const totalChunks = documents.reduce((sum, doc) => sum + (doc.chunk_count || 0), 0);
   const totalBytes = documents.reduce((sum, doc) => sum + (doc.byte_size || 0), 0);
   const filteredDocs = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -206,143 +203,222 @@ export default function DocumentsPage() {
         <div className="knowledge-head-copy">
           <div className="knowledge-eyebrow"><span className="eyebrow-dot" />KNOWLEDGE BASE</div>
           <h1>本地知识库</h1>
-          <p>管理本地文件：导入、查看、重命名、重建索引或删除。</p>
+          <p>导入本地资料，自动切片与检索；对话中的引用可以回跳到原文。</p>
         </div>
         <div className="knowledge-stats" aria-label="知识库概览">
-          <div className="knowledge-stat"><b>{documents.length}</b><span>个文件</span></div>
+          <div className="knowledge-stat"><b>{documents.length}</b><span>份文档</span></div>
           <div className="knowledge-stat"><b>{readyCount}</b><span>可检索</span></div>
+          <div className="knowledge-stat"><b>{totalChunks}</b><span>个片段</span></div>
           <div className="knowledge-stat"><b>{formatSize(totalBytes)}</b><span>本地占用</span></div>
         </div>
       </header>
 
       {error && <Alert type="error" showIcon message={error} className="knowledge-alert" />}
 
-      <div
-        className={`knowledge-upload-card${dragActive ? " is-dragging" : ""}${busy ? " is-busy" : ""}`}
-        role="button"
-        tabIndex={0}
-        aria-label="导入文件"
-        onClick={openFilePicker}
-        onKeyDown={onUploadKeyDown}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-      >
-        <div className="upload-icon"><InboxOutlined /></div>
-        <div className="upload-copy">
-          <strong>{busy ? "正在上传并建立索引…" : dragActive ? "松开即可导入文件" : "拖拽文件到这里，或点击选择文件"}</strong>
-          <span>支持 Markdown、PDF、Office、代码与文本 · 可一次选择多个文件 · 单文件最大 32 MB</span>
-        </div>
-        <Button
-          type="primary"
-          icon={<UploadOutlined />}
-          loading={busy}
-          onClick={event => { event.stopPropagation(); openFilePicker(); }}
-        >
-          {busy ? "上传中…" : "导入文件"}
-        </Button>
-        <input
-          ref={fileInput}
-          aria-label="导入文件"
-          type="file"
-          multiple
-          accept={ACCEPT_TYPES}
-          disabled={busy}
-          className="visually-hidden"
-          onClick={event => event.stopPropagation()}
-          onChange={e => { void upload(e.target.files); e.target.value = ""; }}
-        />
-      </div>
-
-      <section className="knowledge-panel file-panel" aria-label="文件列表">
-        <div className="file-panel-head">
-          <div>
-            <h2>文件列表</h2>
-            <p>点击文件名可查看原文；支持按文件名搜索。</p>
+      <div className="knowledge-layout">
+        <aside className="document-list knowledge-panel" aria-label="文档列表">
+          <div className="knowledge-panel-head">
+            <div>
+              <h2>资料文件</h2>
+              <p>支持 Markdown、PDF、Office、代码与文本</p>
+            </div>
+            <span className="panel-count">{documents.length}</span>
           </div>
-          <div className="file-toolbar">
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
-              aria-label="搜索文件"
-              placeholder="搜索文件名称…"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
+
+          <div
+            className={`upload-zone${dragActive ? " is-dragging" : ""}${busy ? " is-busy" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-label="导入文档"
+            onClick={openFilePicker}
+            onKeyDown={onUploadKeyDown}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+          >
+            <div className="upload-icon"><InboxOutlined /></div>
+            <div className="upload-copy">
+              <strong>{busy ? "正在上传并建立索引…" : dragActive ? "松开即可导入" : "拖拽文件到这里"}</strong>
+              <span>或点击选择文件，支持多文件批量导入</span>
+              <small>单文件最大 32 MB</small>
+            </div>
+            <Button
+              type="primary"
+              icon={<UploadOutlined />}
+              loading={busy}
+              onClick={event => { event.stopPropagation(); openFilePicker(); }}
+            >
+              {busy ? "上传中…" : "选择文件"}
+            </Button>
+            <input
+              ref={fileInput}
+              aria-label="导入文档"
+              type="file"
+              multiple
+              accept={ACCEPT_TYPES}
+              disabled={busy}
+              className="visually-hidden"
+              onClick={event => event.stopPropagation()}
+              onChange={e => { void upload(e.target.files); e.target.value = ""; }}
             />
-            <span className="panel-count">{filteredDocs.length}</span>
           </div>
-        </div>
 
-        <div className="file-table-head" aria-hidden="true">
-          <span>文件名称</span>
-          <span>大小</span>
-          <span>添加时间</span>
-          <span>操作</span>
-        </div>
+          {documents.length > 0 && (
+            <div className="document-filter">
+              <Input
+                allowClear
+                prefix={<SearchOutlined />}
+                aria-label="搜索文档"
+                placeholder="搜索文档名称…"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+            </div>
+          )}
 
-        <div className="file-list-body">
-          {!documents.length ? (
-            <div className="knowledge-empty-list">
-              <div className="empty-icon"><FileTextOutlined /></div>
-              <strong>还没有导入文件</strong>
-              <p>上传文件后即可在对话中开启知识库问答。</p>
-              <Button type="primary" icon={<UploadOutlined />} onClick={openFilePicker}>导入文件</Button>
-            </div>
-          ) : !filteredDocs.length ? (
-            <div className="knowledge-empty-list compact">
-              <div className="empty-icon"><SearchOutlined /></div>
-              <strong>没有匹配的文件</strong>
-              <p>换个关键词试试，或清空搜索条件。</p>
-            </div>
-          ) : filteredDocs.map(doc => {
-            const badge = fileBadge(doc);
-            const isSelected = activeId === doc.document_id;
-            const names = sourceNames(doc);
-            const subtitle = names.length > 1 ? `${names[0]} 等 ${names.length} 个文件` : (names[0] || doc.source_path || "");
-            return (
-              <article className={`file-row${isSelected ? " selected" : ""}`} key={doc.document_id}>
-                <div className="file-row-main">
-                  <div className="file-cell file-name-cell">
+          <div className="document-list-body">
+            {!documents.length ? (
+              <div className="knowledge-empty-list">
+                <div className="empty-icon"><FileTextOutlined /></div>
+                <strong>还没有导入资料</strong>
+                <p>上传文件后即可在对话中开启知识库问答。</p>
+              </div>
+            ) : !filteredDocs.length ? (
+              <div className="knowledge-empty-list compact">
+                <div className="empty-icon"><SearchOutlined /></div>
+                <strong>没有匹配的文档</strong>
+                <p>换个关键词试试，或清空搜索条件。</p>
+              </div>
+            ) : filteredDocs.map(doc => {
+              const badge = fileBadge(doc);
+              const isSelected = activeId === doc.document_id;
+              return (
+                <article className={`document-item${isSelected ? " selected" : ""}`} key={doc.document_id}>
+                  <div className="doc-main">
                     <span className={`file-badge tone-${badge.tone}`}>{badge.label}</span>
                     <div className="doc-info">
                       <button className="doc-title" title={doc.title} onClick={() => void openPage(doc.document_id, 0)}>{doc.title}</button>
                       <div className="doc-meta-line">
                         <Tag className={`doc-status status-${doc.status}`}><i />{labels[doc.status] || doc.status}</Tag>
-                        {subtitle && subtitle !== doc.title && <span className="doc-sub-text" title={subtitle}>{subtitle}</span>}
-                        <span className="doc-mobile-meta">{formatSize(doc.byte_size)} · {formatDate(doc.created_at)}</span>
+                        <span className="doc-meta-text">{doc.indexed_chunks}/{doc.chunk_count} 片段 · {documentMeta(doc)}</span>
                       </div>
                     </div>
+                    <div className="document-item-actions">
+                      <Tooltip title="重命名">
+                        <Button size="small" type="text" aria-label="重命名" icon={<EditOutlined />} onClick={() => openRename(doc)} />
+                      </Tooltip>
+                      <Tooltip title="重建索引">
+                        <Button
+                          size="small"
+                          type="text"
+                          aria-label="重建索引"
+                          icon={<ReloadOutlined />}
+                          disabled={doc.status === "indexing" || doc.status === "pending"}
+                          onClick={() => void reindexDocument(doc.document_id).then(refresh).catch(e => setError(e.message))}
+                        />
+                      </Tooltip>
+                      <Tooltip title="删除文档">
+                        <Button size="small" type="text" danger aria-label="删除文档" icon={<DeleteOutlined />} onClick={() => remove(doc.document_id)} />
+                      </Tooltip>
+                    </div>
                   </div>
-                  <div className="file-cell file-size-cell">{formatSize(doc.byte_size)}</div>
-                  <div className="file-cell file-date-cell" title={doc.created_at}>{formatDate(doc.created_at)}</div>
-                  <div className="file-cell file-actions">
-                    <Tooltip title="查看原文">
-                      <Button size="small" type="text" aria-label="查看原文" icon={<EyeOutlined />} onClick={() => void openPage(doc.document_id, 0)} />
-                    </Tooltip>
-                    <Tooltip title="重命名">
-                      <Button size="small" type="text" aria-label="重命名" icon={<EditOutlined />} onClick={() => openRename(doc)} />
-                    </Tooltip>
-                    <Tooltip title="重建索引">
-                      <Button
-                        size="small"
-                        type="text"
-                        aria-label="重建索引"
-                        icon={<ReloadOutlined />}
-                        disabled={doc.status === "indexing" || doc.status === "pending"}
-                        onClick={() => void reindexDocument(doc.document_id).then(refresh).catch(e => setError(e.message))}
-                      />
-                    </Tooltip>
-                    <Tooltip title="删除文件">
-                      <Button size="small" type="text" danger aria-label="删除文件" icon={<DeleteOutlined />} onClick={() => remove(doc.document_id)} />
-                    </Tooltip>
+                  {doc.error && <Alert type="error" showIcon message={doc.error} className="doc-error" />}
+                </article>
+              );
+            })}
+          </div>
+        </aside>
+
+        <section className="document-preview knowledge-panel" aria-label="原文与来源">
+          {previewLoading ? (
+            <div className="preview-state">
+              <Spin size="large" />
+              <p>正在读取原文…</p>
+            </div>
+          ) : preview ? (
+            <div className="preview-content">
+              <div className="preview-head">
+                <div className="preview-head-main">
+                  {previewBadge && <span className={`file-badge tone-${previewBadge.tone}`}>{previewBadge.label}</span>}
+                  <div className="preview-title">
+                    <h3>{preview.document.title}</h3>
+                    <p className="muted">
+                      {documentMeta(preview.document)} · {preview.chunk_total} 个片段{windowTarget ? " · 已定位到引用片段" : ""}
+                    </p>
                   </div>
                 </div>
-                {doc.error && <Alert type="error" showIcon message={doc.error} className="doc-error" />}
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                <div className="preview-tags">
+                  <Tag className={`doc-status status-${preview.document.status}`}><i />{labels[preview.document.status] || preview.document.status}</Tag>
+                  {previewSources.length > 0 && (
+                    <Tag className="source-names-tag" title={previewSources.join(", ")}>
+                      {previewSources.length > 1 ? `${previewSources[0]} 等 ${previewSources.length} 个文件` : previewSources[0]}
+                    </Tag>
+                  )}
+                </div>
+              </div>
+
+              {preview.segments.length > 0 && (
+                <Collapse
+                  className="flat-collapse preview-outline"
+                  defaultActiveKey={["outline"]}
+                  items={[{
+                    key: "outline",
+                    label: `目录 · ${preview.segments.length} 段`,
+                    children: (
+                      <ol className="segment-outline">
+                        {preview.segments.map(segment => (
+                          <li key={segment.segment_id}>
+                            <button className="segment-link" onClick={() => void openPage(preview.document.document_id, segment.chunk_start_order ?? 0)}>
+                              {segment.title || `第${segment.ordinal + 1}段`}<small>行 {segment.start_line}–{segment.end_line}</small>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    ),
+                  }]}
+                />
+              )}
+
+              <div className="chunk-page-head">
+                {windowTarget && preview.chunks.length
+                  ? `片段 ${preview.chunks[0].order + 1}–${preview.chunks[preview.chunks.length - 1].order + 1} / ${preview.chunk_total} · 已定位到引用`
+                  : `片段 ${preview.chunks.length ? preview.offset + 1 : 0}–${preview.offset + preview.chunks.length} / ${preview.chunk_total}`}
+              </div>
+
+              <div className="chunk-list">
+                {preview.chunks.map(chunk => (
+                  <article key={chunk.chunk_id} id={chunk.chunk_id} className={`source-chunk ${windowTarget === chunk.chunk_id ? "highlighted" : ""}`}>
+                    <div className="source-chunk-head">
+                      <h4>{chunk.heading || "正文"} <small>行 {chunk.start_line}–{chunk.end_line}</small></h4>
+                      <span className="chunk-index">#{chunk.order + 1}</span>
+                    </div>
+                    <pre className="source-text">{chunk.text}</pre>
+                  </article>
+                ))}
+              </div>
+
+              {!windowTarget
+                ? <Pagination
+                    size="small"
+                    className="chunk-pager"
+                    current={offsetPage}
+                    pageSize={PAGE_SIZE}
+                    total={preview.chunk_total}
+                    onChange={page => void openPage(preview.document.document_id, (page - 1) * PAGE_SIZE)}
+                    showSizeChanger={false}
+                    showTotal={() => `共 ${preview.chunk_total} 个片段`}
+                  />
+                : <div className="chunk-pager"><Button size="small" onClick={() => void openPage(preview.document.document_id, 0)}>返回分页浏览</Button></div>}
+            </div>
+          ) : (
+            <div className="preview-state preview-empty">
+              <div className="preview-empty-icon"><FileTextOutlined /></div>
+              <strong>选择左侧文档查看原文结构</strong>
+              <p>按片段浏览正文、目录与来源行号；对话中的引用会直接定位到对应片段。</p>
+            </div>
+          )}
+        </section>
+      </div>
 
       <Modal
         open={!!renaming}
@@ -364,78 +440,6 @@ export default function DocumentsPage() {
           onPressEnter={() => { if (renameTitle.trim()) void saveRename(); }}
         />
       </Modal>
-
-      <Drawer
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        width={760}
-        className="knowledge-preview-drawer"
-        title={preview ? preview.document.title : "查看原文"}
-        styles={{ body: { padding: 0 } }}
-      >
-        {previewLoading ? (
-          <div className="preview-state">
-            <Spin size="large" />
-            <p>正在读取原文…</p>
-          </div>
-        ) : preview ? (
-          <div className="preview-content">
-            <div className="preview-head">
-              <div className="preview-head-main">
-                {previewBadge && <span className={`file-badge tone-${previewBadge.tone}`}>{previewBadge.label}</span>}
-                <div className="preview-title">
-                  <h3>{preview.document.title}</h3>
-                  <p className="muted">{formatSize(preview.document.byte_size)} · {preview.chunk_total} 个片段{windowTarget ? " · 已定位到引用片段" : ""}</p>
-                </div>
-              </div>
-              <div className="preview-tags">
-                <Tag className={`doc-status status-${preview.document.status}`}><i />{labels[preview.document.status] || preview.document.status}</Tag>
-                {previewSources.length > 0 && (
-                  <Tag className="source-names-tag" title={previewSources.join(", ")}>
-                    {previewSources.length > 1 ? `${previewSources[0]} 等 ${previewSources.length} 个文件` : previewSources[0]}
-                  </Tag>
-                )}
-              </div>
-            </div>
-
-            <div className="chunk-page-head">
-              {windowTarget && preview.chunks.length
-                ? `片段 ${preview.chunks[0].order + 1}–${preview.chunks[preview.chunks.length - 1].order + 1} / ${preview.chunk_total} · 已定位到引用`
-                : `片段 ${preview.chunks.length ? preview.offset + 1 : 0}–${preview.offset + preview.chunks.length} / ${preview.chunk_total}`}
-            </div>
-
-            <div className="chunk-list">
-              {preview.chunks.map(chunk => (
-                <article key={chunk.chunk_id} id={chunk.chunk_id} className={`source-chunk ${windowTarget === chunk.chunk_id ? "highlighted" : ""}`}>
-                  <div className="source-chunk-head">
-                    <h4>{chunk.heading || "正文"} <small>行 {chunk.start_line}–{chunk.end_line}</small></h4>
-                    <span className="chunk-index">#{chunk.order + 1}</span>
-                  </div>
-                  <pre className="source-text">{chunk.text}</pre>
-                </article>
-              ))}
-            </div>
-
-            {!windowTarget
-              ? <Pagination
-                  size="small"
-                  className="chunk-pager"
-                  current={offsetPage}
-                  pageSize={PAGE_SIZE}
-                  total={preview.chunk_total}
-                  onChange={page => void openPage(preview.document.document_id, (page - 1) * PAGE_SIZE)}
-                  showSizeChanger={false}
-                  showTotal={() => `共 ${preview.chunk_total} 个片段`}
-                />
-              : <div className="chunk-pager"><Button size="small" onClick={() => void openPage(preview.document.document_id, 0)}>返回分页浏览</Button></div>}
-          </div>
-        ) : (
-          <div className="preview-state">
-            <div className="preview-empty-icon"><FileTextOutlined /></div>
-            <strong>没有文件内容</strong>
-          </div>
-        )}
-      </Drawer>
     </section>
   );
 }

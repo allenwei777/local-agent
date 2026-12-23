@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Interface
 - Simplified the knowledge base into a file manager: drag-and-drop multi-file import with
   expanded supported file types, file search, type badges and status pills, rename/reindex/
-  delete actions, and an optional source preview drawer; added `PATCH /api/documents/{id}`
-  for renaming.
+  delete actions, and a restored side-by-side source preview panel; added
+  `PATCH /api/documents/{id}` for renaming.
 
 ### Documentation and packaging
 - Restyled the GitHub README to match the GitHub Pages visual system: theme-aware SVG hero
