@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-23
+
+### Verification and release
+- Completed clean-environment acceptance from a fresh remote clone: README install,
+  model preparation commands, backend/frontend/extension tests, public-source guard,
+  isolated startup, sample document indexing, and a first auto-mode knowledge answer
+  with four citations. Details and boundaries are recorded in `docs/release-checklist.md`.
+- Audited release readiness: verified MIT license, repository metadata, ignore rules,
+  branch-protection checks, green CI, release workflow behavior, and version alignment
+  for the `v0.1.0-alpha.2` pre-release. The Release workflow now publishes the matching
+  `CHANGELOG.md` section (with a generated-notes fallback) instead of only a compare link.
+- Marked the clean-environment and documentation gates complete in
+  `docs/alpha-beta-quality.md`; failure-recovery and runtime gates remain open, so this is
+  still a Developer Alpha pre-release rather than a Beta/stable claim.
+
 ### Retrieval
 - Documented auto-mode knowledge probing (trigger conditions, cosine cutoff, RRF fallback,
   calibration boundary and regression test) in README/README.en/README.html and
@@ -267,5 +282,6 @@ historical, not simultaneous current guarantees. See docs/README.md for current 
 - Cancellation, partial/error states, conservative context budget and local-only guards.
 - Fake-model API/adapter tests and frontend SSE regression tests.
 
-[Unreleased]: https://github.com/allenwei777/local-agent/compare/v0.1.0-alpha.1...HEAD
+[Unreleased]: https://github.com/allenwei777/local-agent/compare/v0.1.0-alpha.2...HEAD
+[0.1.0-alpha.2]: https://github.com/allenwei777/local-agent/releases/tag/v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/allenwei777/local-agent/releases/tag/v0.1.0-alpha.1

@@ -96,7 +96,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
             conn.close()
 
     app = FastAPI(
-        title="local-agent", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
+        title="local-agent", version="0.1.0-alpha.2", lifespan=lifespan, docs_url=None, redoc_url=None
     )  # Avoid documentation UI CDN dependencies.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
 

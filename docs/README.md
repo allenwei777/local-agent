@@ -14,7 +14,7 @@ local-agent 是单人单机、本地优先的 RAG + Agent 工作台。项目希�
 
 ## 最新质量证据
 
-[质量闭环报告](quality-acceptance-report.md)、[人工评分结果](evaluation-adjudicated.json)、[核心API验收](core-acceptance-results.json)、[终端API验收](terminal-acceptance-results.json)、[重启验收](restart-acceptance-results.json)。复跑脚本在scripts/acceptance-*与scripts/eval-product.py，使用隔离数据，不是干净安装验证。
+[干净环境验收与发布检查清单](release-checklist.md)、[质量闭环报告](quality-acceptance-report.md)、[人工评分结果](evaluation-adjudicated.json)、[核心API验收](core-acceptance-results.json)、[终端API验收](terminal-acceptance-results.json)、[重启验收](restart-acceptance-results.json)。复跑脚本在scripts/acceptance-*与scripts/eval-product.py；干净环境验收与这些隔离数据验收分开记录。
 
 ## 专题设计
 
@@ -27,7 +27,7 @@ local-agent 是单人单机、本地优先的 RAG + Agent 工作台。项目希�
 - [浏览器读取实现与验收](browser-reader-implementation.md)、[扩展安装](../browser-extension/README.md)。
 - [后台任务](background-jobs-design.md)。
 - [早期固定目录终端](ai-terminal-design.md)、[生成式终端](generative-terminal-design.md)、[会话终端](terminal-console-design.md)。
-- [安装](setup.md)、[本地运行](local-runtime-design.md)、[模型](models.md)。
+- [安装](setup.md)、[本地运行](local-runtime-design.md)、[模型](models.md)、[干净环境验收与发布检查](release-checklist.md)。
 
 早期设计和验收段落保留为历史证据，不代表当前能力。阅读时先看文件顶部“当前状态”及架构页；提交存在不等于已发布版本，也不等于运行中的服务已加载更新。
 

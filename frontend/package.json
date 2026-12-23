@@ -1,7 +1,7 @@
 {
   "name": "local-agent-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.2",
   "description": "Local-first RAG + Agent workbench web UI",
   "license": "MIT",
   "repository": {
