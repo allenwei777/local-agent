@@ -1,0 +1,251 @@
+{
+  "id": "RS-ACTIVITY-V2",
+  "version": "2.0.0-conflict",
+  "title": "活动报名材料预审冲突验收规则集（公开合成样例）",
+  "source": "本规则集是公开合成的活动报名材料预审样例。\n所有报名人必须填写申请人姓名。\n申请人姓名限 2 至 30 个字符。\n所有报名人必须填写联系人邮箱。\n联系人邮箱须符合电子邮箱格式，且不超过 100 个字符。\n工作人员可以不填写联系人邮箱。\n社区志愿活动报名人年龄须在 16 至 120 岁之间。\n所有报名人须填写手机号。\n手机号须为 11 位中国大陆手机号。\n报名材料中还可以补充上传证件照，分辨率不得低于 300×300。\n申请人联系方式按情况填写。",
+  "rules": [
+    {
+      "id": "R1",
+      "field": "申请人姓名",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P2"
+      ]
+    },
+    {
+      "id": "R2",
+      "field": "申请人姓名",
+      "event": "all",
+      "scope": "all",
+      "kind": "length",
+      "constraint": {
+        "min": 2,
+        "max": 30
+      },
+      "exception_of": null,
+      "evidence": [
+        "P3"
+      ]
+    },
+    {
+      "id": "R3",
+      "field": "联系人邮箱",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P4"
+      ]
+    },
+    {
+      "id": "R4",
+      "field": "联系人邮箱",
+      "event": "all",
+      "scope": "all",
+      "kind": "format",
+      "constraint": {
+        "format": "email"
+      },
+      "exception_of": null,
+      "evidence": [
+        "P5"
+      ]
+    },
+    {
+      "id": "R5",
+      "field": "联系人邮箱",
+      "event": "all",
+      "scope": "all",
+      "kind": "length",
+      "constraint": {
+        "min": 1,
+        "max": 100
+      },
+      "exception_of": null,
+      "evidence": [
+        "P5"
+      ]
+    },
+    {
+      "id": "R6",
+      "field": "联系人邮箱",
+      "event": "all",
+      "scope": "staff",
+      "kind": "optional",
+      "constraint": null,
+      "exception_of": "R3",
+      "evidence": [
+        "P6"
+      ]
+    },
+    {
+      "id": "R7",
+      "field": "年龄",
+      "event": "community",
+      "scope": "all",
+      "kind": "range",
+      "constraint": {
+        "min": 16,
+        "max": 120
+      },
+      "exception_of": null,
+      "evidence": [
+        "P7"
+      ]
+    },
+    {
+      "id": "R8",
+      "field": "手机号",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P8"
+      ]
+    },
+    {
+      "id": "R9",
+      "field": "手机号",
+      "event": "all",
+      "scope": "all",
+      "kind": "format",
+      "constraint": {
+        "format": "phone_cn"
+      },
+      "exception_of": null,
+      "evidence": [
+        "P9"
+      ]
+    },
+    {
+      "id": "R10",
+      "field": "联系人邮箱",
+      "event": "all",
+      "scope": "all",
+      "kind": "optional",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P4"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "Q1",
+      "kind": "unsupported",
+      "question": "保留证件照分辨率要求；当前预审不支持图片与分辨率检查。",
+      "evidence": [
+        "P10"
+      ],
+      "related_rules": []
+    },
+    {
+      "id": "Q2",
+      "kind": "ambiguity",
+      "question": "“联系方式按情况填写”未说明字段、人群和条件，需人工确认，不能据此推断具体字段要求。",
+      "evidence": [
+        "P11"
+      ],
+      "related_rules": []
+    }
+  ],
+  "coverage": [
+    {
+      "paragraph_id": "P1",
+      "kind": "background",
+      "target_ids": [],
+      "reason": "说明规则集用途"
+    },
+    {
+      "paragraph_id": "P2",
+      "kind": "rule",
+      "target_ids": [
+        "R1"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P3",
+      "kind": "rule",
+      "target_ids": [
+        "R2"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P4",
+      "kind": "rule",
+      "target_ids": [
+        "R3",
+        "R10"
+      ],
+      "reason": "公开合成冲突验收：同字段同范围同时存在必填与选填规则，预期触发规则冲突"
+    },
+    {
+      "paragraph_id": "P5",
+      "kind": "rule",
+      "target_ids": [
+        "R4",
+        "R5"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P6",
+      "kind": "rule",
+      "target_ids": [
+        "R6"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P7",
+      "kind": "rule",
+      "target_ids": [
+        "R7"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P8",
+      "kind": "rule",
+      "target_ids": [
+        "R8"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P9",
+      "kind": "rule",
+      "target_ids": [
+        "R9"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P10",
+      "kind": "issue",
+      "target_ids": [
+        "Q1"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P11",
+      "kind": "issue",
+      "target_ids": [
+        "Q2"
+      ],
+      "reason": ""
+    }
+  ]
+}

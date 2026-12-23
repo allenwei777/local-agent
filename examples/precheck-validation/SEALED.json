@@ -1,0 +1,10 @@
+{
+  "version": "aim3-precheck-validation-v1",
+  "sealed_at": "2026-12-23T09:35:47.254531+00:00",
+  "files": {
+    "rule-set.json": "51d3db74bbe5b477dc73d22f8939ec0985b18df817c9d80f33d9ccc2c4b41c67",
+    "conflict-rule-set.json": "980dfd056872b8d32841ee896bc55c71bc8836447278501ccb2d6c65d3a0c5df",
+    "cases.json": "97339fccf1b7fe0ea0e9c2f8f4d351cc44f3a363c3d02471dd92b22fe80818cd"
+  },
+  "combined_sha256": "330cefd43cfd568f0d977aa2b1be10cc9059e1a37ff24ae9dd95588964d69eaa"
+}
