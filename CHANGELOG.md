@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Material precheck
-- Material precheck now follows the configured local `LLM_MODEL` (with configured
-  `num_ctx`, capped at 32768) instead of hardcoding `qwen3:14b`; raises the material
-  text limit from 4000 to 12000 characters and gives extraction a 120–180 second
-  timeout derived from model timeout. The four-step synthetic-rule workflow, rule
-  citations, checkpoint resume and human confirmation are unchanged.
+- Material precheck now follows the configured local `LLM_MODEL` instead of hardcoding
+  `qwen3:14b`, uses up to 65536 tokens of context on large-model deployments, and raises
+  the material text limit to 48000 characters; smaller configured contexts automatically
+  scale the effective limit down rather than truncating silently. Extraction keeps a
+  120–180 second timeout derived from model timeout, and the UI shows the effective limit
+  in the page header plus a red counter and blocking error when over limit. The four-step
+  synthetic-rule workflow, rule citations, checkpoint resume and human confirmation are
+  unchanged.
 
 ## [0.1.0-alpha.2] - 2026-12-23
 

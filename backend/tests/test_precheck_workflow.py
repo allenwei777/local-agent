@@ -6,7 +6,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.precheck import MAX_MATERIAL_CHARS, Input, chat
+from app.precheck import MAX_MATERIAL_CHARS, Input, chat, material_char_limit
+from app.precheck import make_router as make_precheck_router
 from app.precheck_rag import SOURCE
 from app.precheck_workflow import Workflow, make_workflow_router
 
@@ -175,13 +176,36 @@ def test_config_and_material_limit_match_stronger_model_budget(tmp_path):
             'max_material_chars': MAX_MATERIAL_CHARS,
             'model': 'qwen4:35b-a3b-nvfp4',
             'extract_timeout_seconds': 180,
+            'num_ctx': 32768,
         }
+        assert MAX_MATERIAL_CHARS == 48000
         body = {**BODY, 'material': 'a' * MAX_MATERIAL_CHARS}
         assert c.post(BASE, json=body).status_code == 201
         assert c.post(BASE, json={**body, 'material': 'a' * (MAX_MATERIAL_CHARS + 1)}).status_code == 422
         legacy = Input.model_validate({'material': 'a' * MAX_MATERIAL_CHARS,
                                        'applicant': 'student', 'rules': [], 'event': 'lecture'})
         assert len(legacy.material) == MAX_MATERIAL_CHARS
+
+
+def test_material_limit_scales_down_for_smaller_context_and_rejects_early(tmp_path):
+    assert material_char_limit(65536) == MAX_MATERIAL_CHARS
+    assert material_char_limit(32768) < MAX_MATERIAL_CHARS
+    assert material_char_limit(16384) < material_char_limit(32768)
+    assert material_char_limit(8192) >= 1000
+    with client(Workflow(tmp_path / 'flow.db', max_material_chars=2000)) as c:
+        response = c.post(BASE, json={**BODY, 'material': 'a' * 2001})
+        assert response.status_code == 422
+        assert '最多 2000 字' in response.json()['detail']
+
+
+def test_legacy_router_enforces_effective_material_limit():
+    app = FastAPI()
+    app.include_router(make_precheck_router(lambda data: {'ok': True}, max_material_chars=2000))
+    with TestClient(app) as c:
+        response = c.post('/api/precheck', json={'material': 'a' * 2001, 'applicant': 'student',
+                                                 'rules': [], 'event': 'lecture'})
+        assert response.status_code == 422
+        assert '最多 2000 字' in response.json()['message']
 
 
 @pytest.mark.asyncio

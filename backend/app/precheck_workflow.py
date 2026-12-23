@@ -80,10 +80,13 @@ async def lookup_rules(data):
 
 class Workflow:
     def __init__(self, path: Path, extractor=None, lookup=lookup_rules, *, model=MODEL,
-                 url=OLLAMA, options=None, extract_timeout: float = 120.0):
+                 url=OLLAMA, options=None, extract_timeout: float = 120.0,
+                 max_material_chars: int = MAX_MATERIAL_CHARS):
         self.path = path
         self.model = model
         self.extract_timeout = extract_timeout
+        self.max_material_chars = max_material_chars
+        self.num_ctx = (options or {}).get('num_ctx')
         if extractor is None:
             async def default_extractor(material):
                 return await extract(material, model=model, url=url, options=options)
@@ -206,6 +209,11 @@ def make_workflow_router(flow):
     async def create(data: WorkflowInput):
         if data.event not in {'campus', 'community', 'lecture'} or data.applicant not in {'student', 'staff'}:
             raise HTTPException(422, '未知活动或报名人类型')
+        if len(data.material) > flow.max_material_chars:
+            raise HTTPException(
+                422,
+                f'材料正文超过上限：当前 {len(data.material)} 字，最多 {flow.max_material_chars} 字。',
+            )
         return flow.create(data.model_dump())
 
     @router.get('/rules', response_class=PlainTextResponse)
@@ -218,8 +226,12 @@ def make_workflow_router(flow):
 
     @router.get('/config')
     def read_config():
-        return {'max_material_chars': MAX_MATERIAL_CHARS, 'model': flow.model,
-                'extract_timeout_seconds': flow.extract_timeout}
+        return {
+            'max_material_chars': flow.max_material_chars,
+            'model': flow.model,
+            'extract_timeout_seconds': flow.extract_timeout,
+            'num_ctx': flow.num_ctx,
+        }
 
     @router.get('/{key}')
     async def read(key: UUID):

@@ -10,10 +10,22 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 FIELDS = ('申请人姓名', '联系人邮箱')
-MAX_MATERIAL_CHARS = 12000
+MAX_MATERIAL_CHARS = 48000
+PRECHECK_NUM_CTX_CAP = 65536
 MODEL = 'qwen3:14b'
 OLLAMA = 'http://127.0.0.1:11434/api/chat'
 PRESENCE_KEYS = dict(zip(FIELDS, ('has_name', 'has_email')))
+
+
+def material_char_limit(num_ctx: int) -> int:
+    """Conservative character budget for a configured context window.
+
+    48000 chars fits a 65536-token context on Qwen4 measurements (~0.56 token/char),
+    while smaller configured contexts scale down instead of silently truncating.
+    Reserve output/schema overhead and 15% input headroom, assuming up to ~1 token/char.
+    """
+    usable = max(0, int((num_ctx - 4096) * 0.85))
+    return max(1000, min(MAX_MATERIAL_CHARS, usable))
 
 
 class Strict(BaseModel):
@@ -145,7 +157,7 @@ async def wait_disconnect(request):
         pass
 
 
-def make_router(runner=precheck, deadline=120):
+def make_router(runner=precheck, deadline=120, max_material_chars=MAX_MATERIAL_CHARS):
     router = APIRouter()
 
     @router.post('/api/precheck')
@@ -154,6 +166,10 @@ def make_router(runner=precheck, deadline=120):
             return JSONResponse({'code': code, 'message': message}, status_code=status,
                                 headers={'Cache-Control': 'no-store'})
 
+        if len(data.material) > max_material_chars:
+            return fail('invalid_input',
+                        f'材料正文超过上限：当前 {len(data.material)} 字，最多 {max_material_chars} 字。',
+                        422)
         if data.event is not None and data.rules:
             return fail('invalid_input', '规则库模式不能同时传入手填规则。', 422)
         if len({r.id for r in data.rules}) != len(data.rules):

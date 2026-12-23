@@ -17,8 +17,8 @@ from app.images import ImageStore
 from app.jobs import JobService
 from app.knowledge import KnowledgeService
 from app.ollama_client import OllamaChatModel, OllamaEmbeddingModel
+from app.precheck import PRECHECK_NUM_CTX_CAP, material_char_limit, precheck
 from app.precheck import make_router as make_precheck_router
-from app.precheck import precheck
 from app.precheck_rag import RuleIndex
 from app.precheck_workflow import Workflow, make_workflow_router
 from app.routes import (
@@ -163,22 +163,26 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
 
     precheck_model = config.llm_model
     precheck_url = f"{config.ollama_base_url}/api/chat"
-    # Keep the precheck prompt bounded even on large-Qwen deployments while honoring
-    # smaller configured contexts; the extraction should never starve the main chat.
-    precheck_options = {'num_ctx': min(config.num_ctx, 32768)}
+    # Qwen4 reference uses 48k chars inside a 65536-token precheck window; smaller
+    # configured contexts scale the material limit down rather than truncating silently.
+    precheck_num_ctx = min(config.num_ctx, PRECHECK_NUM_CTX_CAP)
+    precheck_max_chars = material_char_limit(precheck_num_ctx)
+    precheck_options = {'num_ctx': precheck_num_ctx}
     precheck_timeout = max(120.0, min(config.model_timeout_seconds, 180.0))
 
     async def run_precheck(data):
         return await precheck(data, rule_index, model=precheck_model, url=precheck_url,
                               options=precheck_options)
 
-    app.include_router(make_precheck_router(run_precheck, deadline=precheck_timeout))
+    app.include_router(make_precheck_router(run_precheck, deadline=precheck_timeout,
+                                            max_material_chars=precheck_max_chars))
     app.include_router(make_workflow_router(Workflow(
         config.db_path.with_name('precheck-workflows.db'),
         model=precheck_model,
         url=precheck_url,
         options=precheck_options,
         extract_timeout=precheck_timeout,
+        max_material_chars=precheck_max_chars,
     )))
     app.include_router(rule_studio.make_router(lambda: app.state.rule_studio))
 

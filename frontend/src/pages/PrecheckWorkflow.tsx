@@ -32,7 +32,7 @@ const stepStatus = (status?: string): "wait" | "process" | "finish" | "error" =>
   return "wait";
 };
 
-export default function PrecheckWorkflow({ onViewRules, maxMaterialChars = 12000 }: { onViewRules: () => void; maxMaterialChars?: number }) {
+export default function PrecheckWorkflow({ onViewRules, maxMaterialChars = 48000 }: { onViewRules: () => void; maxMaterialChars?: number }) {
   const [material, setMaterial] = useState("申请人：小林\n联系人邮箱：");
   const [event, setEvent] = useState("community");
   const [applicant, setApplicant] = useState("student");
@@ -76,8 +76,16 @@ export default function PrecheckWorkflow({ onViewRules, maxMaterialChars = 12000
     return () => { active = false; if (timer) clearTimeout(timer); };
   }, [key, busy]);
 
+  const overLimit = material.length > maxMaterialChars;
+  const overBy = material.length - maxMaterialChars;
+
   async function execute(retry: boolean) {
-    if (submitting.current || (!retry && !material.trim())) return;
+    if (submitting.current) return;
+    if (!retry && !material.trim()) return;
+    if (!retry && overLimit) {
+      setError(`材料正文超过上限：当前 ${material.length} 字，最多 ${maxMaterialChars} 字，请删减 ${overBy} 字后再运行。`);
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -142,15 +150,21 @@ export default function PrecheckWorkflow({ onViewRules, maxMaterialChars = 12000
         </div>
         <div className="precheck-field-heading">
           <label htmlFor="flow-material">材料正文</label>
-          <span>{material.length} / {maxMaterialChars}</span>
+          <span className={overLimit ? "precheck-counter-over" : undefined}>
+            {material.length} / {maxMaterialChars}{overLimit ? ` · 超出 ${overBy} 字` : ""}
+          </span>
         </div>
-        <Input.TextArea id="flow-material" maxLength={maxMaterialChars} required value={material} disabled={executing}
+        <Input.TextArea id="flow-material" required value={material} disabled={executing}
+          status={overLimit ? "error" : undefined} aria-invalid={overLimit}
           autoSize={{ minRows: 4, maxRows: 12 }} onChange={(e) => setMaterial(e.target.value)} />
+        {overLimit && (
+          <Alert type="error" showIcon message={`材料正文超过上限：当前 ${material.length} 字，最多 ${maxMaterialChars} 字，请删减 ${overBy} 字后再运行。`} />
+        )}
         <Checkbox className="precheck-check" checked={simulate} disabled={executing} onChange={(e) => setSimulate(e.target.checked)}>
           模拟首次查规则超时（仅演练）
         </Checkbox>
         <div className="precheck-actions">
-          <Button type="primary" htmlType="submit" loading={busy} disabled={executing || !material.trim()}>新建并运行工作流</Button>
+          <Button type="primary" htmlType="submit" loading={busy} disabled={executing || !material.trim() || overLimit}>新建并运行工作流</Button>
           {key && (run?.status === "failed" || run?.status === "pending") &&
             <Button disabled={executing} onClick={() => void execute(true)}>从未完成步骤继续</Button>}
         </div>

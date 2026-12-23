@@ -19,6 +19,7 @@
 .precheck-page h3 { margin: 0 0 8px; font-size: 13.5px; }
 .precheck-eyebrow { margin: 0; color: var(--pc-accent); font-weight: 700; font-size: 11px; letter-spacing: .1em; }
 .precheck-note { margin: 0; color: var(--pc-muted); font-size: 13px; }
+.precheck-limit { color: var(--pc-ink); font-weight: 600; }
 .precheck-local.ant-tag { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; font-size: 12px; }
 .precheck-workspace, .precheck-review-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; }
 .precheck-workspace { padding: 18px 0; }
@@ -27,6 +28,7 @@
 .precheck-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; }
 .precheck-field-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; }
 .precheck-field-heading span { color: var(--pc-muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
+.precheck-field-heading .precheck-counter-over, .precheck-counter-over { color: #c62828; font-weight: 700; }
 .precheck-check.ant-checkbox-wrapper { font-size: 12.5px; color: var(--pc-muted); }
 .precheck-actions, .precheck-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .precheck-confirm { justify-content: space-between; }

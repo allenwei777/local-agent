@@ -12,7 +12,7 @@ type Result = {
   retrieval?: { source: string; evidence: Evidence[]; incomplete_fields: string[] };
 };
 
-const DEFAULT_MAX_MATERIAL_CHARS = 12000;
+const DEFAULT_MAX_MATERIAL_CHARS = 48000;
 
 const SAMPLE_RULES = JSON.stringify([
   { id: "R1", field: "申请人姓名", required: true, scope: "all" },
@@ -77,6 +77,8 @@ export default function PrecheckPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
   const current = useRef<AbortController | null>(null);
+  const overLimit = material.length > maxMaterialChars;
+  const overBy = material.length - maxMaterialChars;
 
   useEffect(() => {
     const request = new AbortController();
@@ -121,6 +123,10 @@ export default function PrecheckPage() {
       setStatus("请填写申请材料，未生成草稿。");
       return;
     }
+    if (overLimit) {
+      setStatus(`材料正文超过上限：当前 ${material.length} 字，最多 ${maxMaterialChars} 字，请删减 ${overBy} 字后再预审。`);
+      return;
+    }
     const request = new AbortController();
     current.current = request;
     setPending(true);
@@ -161,7 +167,7 @@ export default function PrecheckPage() {
           <div>
             <p className="precheck-eyebrow">LOCAL AGENT / 实验工作台</p>
             <h1>材料预审</h1>
-            <p className="precheck-note">检查报名材料，对照规则原文，再由你确认草稿。{precheckModel ? ` 当前模型：${precheckModel}` : ""}</p>
+            <p className="precheck-note">检查报名材料，对照规则原文，再由你确认草稿。单份材料正文最多 <strong className="precheck-limit">{maxMaterialChars} 字</strong>。{precheckModel ? ` 当前模型：${precheckModel}` : ""}</p>
           </div>
           <Tag className="precheck-local" color="green">仅本机处理</Tag>
         </header>
@@ -178,10 +184,20 @@ export default function PrecheckPage() {
               <>
                 <p className="precheck-note">用合成材料临时试跑内置规则，也可以选择「手填规则」。结果不保存，不会修改主工作流的规则。</p>
                 <div className="precheck-legacy-form">
-                  <label>申请材料（纯文本，最多 {maxMaterialChars} 字）
-                    <Input.TextArea value={material} maxLength={maxMaterialChars} required disabled={pending} autoSize={{ minRows: 3, maxRows: 8 }}
+                  <div className="precheck-field-heading">
+                    <span>申请材料（纯文本）</span>
+                    <span className={overLimit ? "precheck-counter-over" : undefined}>
+                      {material.length} / {maxMaterialChars}{overLimit ? ` · 超出 ${overBy} 字` : ""}
+                    </span>
+                  </div>
+                  <label aria-label="申请材料（纯文本）">
+                    <Input.TextArea value={material} status={overLimit ? "error" : undefined}
+                      aria-invalid={overLimit} required disabled={pending} autoSize={{ minRows: 3, maxRows: 8 }}
                       onChange={e => setMaterial(e.target.value)} />
                   </label>
+                  {overLimit && (
+                    <Alert type="error" showIcon message={`材料正文超过上限：当前 ${material.length} 字，最多 ${maxMaterialChars} 字，请删减 ${overBy} 字后再预审。`} />
+                  )}
                   <label>报名人类型
                     <Select value={applicant} disabled={pending} onChange={setApplicant} style={{ width: "100%" }}
                       options={[{ value: "student", label: "学生" }, { value: "staff", label: "工作人员" }]} />
@@ -202,7 +218,7 @@ export default function PrecheckPage() {
                     </label>
                   )}
                   <div className="precheck-actions">
-                    <Button type="primary" disabled={pending} onClick={() => void submit()}>开始预审</Button>
+                    <Button type="primary" disabled={pending || overLimit} onClick={() => void submit()}>开始预审</Button>
                     <Button disabled={!pending} onClick={cancel}>取消</Button>
                   </div>
                 </div>

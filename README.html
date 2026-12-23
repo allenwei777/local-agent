@@ -956,7 +956,7 @@
     <section class="section" id="precheck" data-section>
       <div class="lang lang-zh">
         <div class="sec-head"><span class="sec-num">04</span><h2 data-toc="材料预审">材料预审 <span class="badge exp">实验</span></h2></div>
-        <p>导航「材料预审 · 实验」内置一组<strong>合成的</strong>活动报名规则（校园交流会、社区志愿活动、公开讲座），把一次检查拆成四步。每步状态、尝试次数和工作流状态持久化在本地独立的 <code class="inline">precheck-workflows.db</code>；超时、失败或服务重启后可点击「从未完成步骤继续」，不会重复已完成步骤。材料正文上限 12000 字；预审跟随 <code class="inline">.env</code> 配置的本机聊天模型（参考部署可用 <code class="inline">qwen4:35b-a3b-nvfp4</code>，轻量环境可用 <code class="inline">qwen3:14b</code>）。</p>
+        <p>导航「材料预审 · 实验」内置一组<strong>合成的</strong>活动报名规则（校园交流会、社区志愿活动、公开讲座），把一次检查拆成四步。每步状态、尝试次数和工作流状态持久化在本地独立的 <code class="inline">precheck-workflows.db</code>；超时、失败或服务重启后可点击「从未完成步骤继续」，不会重复已完成步骤。材料正文上限 48000 字（预审上下文最高 65536 tokens；若 <code class="inline">.env</code> 的 <code class="inline">NUM_CTX</code> 更小，页头和接口会按安全预算自动下调上限）；预审跟随 <code class="inline">.env</code> 配置的本机聊天模型（参考部署可用 <code class="inline">qwen4:35b-a3b-nvfp4</code>，轻量环境可用 <code class="inline">qwen3:14b</code>）。</p>
         <div class="flow">
           <div class="flow-step"><span class="n">1</span><b>提取材料</b><span>识别字段是否填写</span></div>
           <div class="flow-step"><span class="n">2</span><b>查规则</b><span>按活动与报名人匹配</span></div>
@@ -970,7 +970,7 @@
       </div>
       <div class="lang lang-en">
         <div class="sec-head"><span class="sec-num">04</span><h2 data-toc="Material precheck">Material precheck <span class="badge exp">Experimental</span></h2></div>
-        <p>The <strong>Material Precheck · Experimental</strong> page includes a set of <strong>synthetic</strong> event-registration rules (campus meetup, community volunteering, public lecture) and splits a check into four steps. Step status, attempt counts, and workflow state are persisted in a separate local <code class="inline">precheck-workflows.db</code>. After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without repeating completed steps. Material text is capped at 12,000 characters; precheck follows the local chat model configured in <code class="inline">.env</code> (e.g. <code class="inline">qwen4:35b-a3b-nvfp4</code> in the reference deployment, or lightweight <code class="inline">qwen3:14b</code>).</p>
+        <p>The <strong>Material Precheck · Experimental</strong> page includes a set of <strong>synthetic</strong> event-registration rules (campus meetup, community volunteering, public lecture) and splits a check into four steps. Step status, attempt counts, and workflow state are persisted in a separate local <code class="inline">precheck-workflows.db</code>. After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without repeating completed steps. Material text is capped at 48,000 characters with up to 65,536 tokens of precheck context; smaller <code class="inline">NUM_CTX</code> values scale the effective cap down automatically. Precheck follows the local chat model configured in <code class="inline">.env</code> (e.g. <code class="inline">qwen4:35b-a3b-nvfp4</code> in the reference deployment, or lightweight <code class="inline">qwen3:14b</code>).</p>
         <div class="flow">
           <div class="flow-step"><span class="n">1</span><b>Extract</b><span>Detect filled fields</span></div>
           <div class="flow-step"><span class="n">2</span><b>Look up rules</b><span>Match event &amp; applicant</span></div>

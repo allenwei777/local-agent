@@ -176,8 +176,9 @@ The **Material Precheck · Experimental** page includes a set of **synthetic** e
 
 Step status, attempt counts, and workflow state are persisted in a separate local `precheck-workflows.db`.
 After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without
-repeating completed steps. Material text is capped at 12,000 characters; precheck follows the local chat model
-configured in `.env` (e.g. `qwen4:35b-a3b-nvfp4` in the reference deployment, or lightweight `qwen3:14b`).
+repeating completed steps. Material text is capped at 48,000 characters with up to 65,536 tokens of
+precheck context; smaller `NUM_CTX` values scale the effective cap down automatically. Precheck follows the local
+chat model configured in `.env` (e.g. `qwen4:35b-a3b-nvfp4` in the reference deployment, or lightweight `qwen3:14b`).
 
 The draft lists each check status and rule IDs alongside the cited rule text and line numbers. Fields
 lacking evidence are marked “insufficient evidence” and block confirmation. Before confirming, you must
