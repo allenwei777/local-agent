@@ -22,6 +22,7 @@ from app.precheck import make_router as make_precheck_router
 from app.precheck_material_service import PrecheckMaterialService
 from app.precheck_rag import RuleIndex
 from app.precheck_review_service import PrecheckReviewService
+from app.precheck_rule_authoring_service import PrecheckRuleAuthoringService
 from app.precheck_rule_service import PrecheckRuleSetService
 from app.precheck_worker_lock import PrecheckWorkerLock
 from app.precheck_workflow import Workflow, make_workflow_router
@@ -38,6 +39,7 @@ from app.routes import (
 )
 from app.routes.precheck_materials import make_router as make_precheck_materials_router
 from app.routes.precheck_reviews import make_router as make_precheck_reviews_router
+from app.routes.precheck_rule_authoring import make_router as make_precheck_rule_authoring_router
 from app.routes.precheck_rule_sets import make_router as make_precheck_rule_sets_router
 from app.rule_studio_service import RuleStudioService
 from app.store.browser import BrowserPairingStore
@@ -48,6 +50,7 @@ from app.store.jobs import JobRepository
 from app.store.memories import MemoryRepository
 from app.store.precheck_materials import PrecheckMaterialRepository
 from app.store.precheck_reviews import PrecheckReviewRepository
+from app.store.precheck_rule_authoring import RuleAuthoringRepository
 from app.store.precheck_rules import PrecheckRuleSetRepository
 from app.store.rule_studio import RuleStudioRepository
 from app.store.runs import RunRepository
@@ -94,9 +97,18 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
             RuleStudioRepository(config.db_path.with_name('rule-studio.db')))
         app.state.precheck_rule_sets = PrecheckRuleSetService(
             PrecheckRuleSetRepository(config.db_path.with_name('precheck-rules.db')))
+        review_num_ctx = min(config.num_ctx, PRECHECK_NUM_CTX_CAP)
+        app.state.rule_authoring = PrecheckRuleAuthoringService(
+            RuleAuthoringRepository(config.db_path.with_name('precheck-rule-authoring.db')),
+            app.state.precheck_rule_sets,
+            model=config.llm_model,
+            url=f"{config.ollama_base_url}/api/chat",
+            options={'num_ctx': review_num_ctx},
+            timeout=max(120.0, min(config.model_timeout_seconds, 180.0)),
+        )
+        app.state.rule_authoring.repo.recover()
         app.state.precheck_materials = PrecheckMaterialService(
             PrecheckMaterialRepository(config.db_path.with_name('precheck-materials.db')), config)
-        review_num_ctx = min(config.num_ctx, PRECHECK_NUM_CTX_CAP)
         app.state.precheck_reviews = PrecheckReviewService(
             PrecheckReviewRepository(config.db_path.with_name('precheck-reviews.db')),
             app.state.precheck_rule_sets,
@@ -219,6 +231,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         max_material_chars=precheck_max_chars,
     )))
     app.include_router(make_precheck_rule_sets_router(lambda: app.state.precheck_rule_sets))
+    app.include_router(make_precheck_rule_authoring_router(lambda: app.state.rule_authoring))
     app.include_router(make_precheck_materials_router(lambda: app.state.precheck_materials))
     app.include_router(make_precheck_reviews_router(lambda: app.state.precheck_reviews))
     app.include_router(rule_studio.make_router(lambda: app.state.rule_studio))

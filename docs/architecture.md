@@ -7,9 +7,9 @@ features. The application is not a multi-tenant service or a security sandbox.
 ## Runtime layers
 
 - React/TypeScript/Vite + Ant Design: single navigation/history sidebar and pages for
-  chat, knowledge-base file management/preview, experimental material precheck,
-  experimental rule studio, terminal, browser reader, project memory, background
-  jobs and execution history; chat supports Markdown/math/code rendering and vision images.
+  chat, knowledge-base file management/preview, experimental material precheck with
+  nested rule authoring, terminal, browser reader, project memory, background jobs and
+  execution history; chat supports Markdown/math/code rendering and vision images.
 - FastAPI: loopback API, SSE chat, packaged static Web UI and local admin-independent jobs.
 - `ollama_client.py`: installed-model validation, streaming chat with optional thinking
   levels, structured tool decisions and dense embedding calls to local Ollama only.
@@ -20,11 +20,17 @@ features. The application is not a multi-tenant service or a security sandbox.
   bounded model/tool/observation loop and source labeling; optional diagnostics
   (`check_port`/`system_info`) require per-task opt-in.
 - `jobs.py`: lifespan-owned worker, model-lock scheduling and task lifecycle.
-- `precheck.py` / `precheck_workflow.py`, `rule_studio*.py`: experimental synthetic
-  material-precheck workflow and PRD-to-rule studio with separate SQLite files.
+- `precheck_contract.py`, `precheck_rule_service.py`, `precheck_material_service.py`,
+  `precheck_engine.py`, `precheck_review_service.py`: Aim 3 versioned rule sets, material
+  extraction, deterministic evaluation and dual-evidence review tasks.
+- `precheck_rule_authoring*.py`: conversational rule authoring under material precheck;
+  drafts stay editable in `precheck-rule-authoring.db`, while explicit confirmation
+  publishes immutable versions into `precheck-rules.db` with a publication origin record.
+- Legacy `precheck.py` / `precheck_workflow.py` / `rule_studio*.py` remain behind
+  collapsed research areas and legacy API tests; they are not the current precheck UI.
 - `store/`: SQLite business records (documents/chunks/FTS5, conversations/messages,
   images, runs/events, jobs, projects/memories), rebuildable LanceDB vector index,
-  and separate precheck/rule-studio databases.
+  and separate precheck, material, rule-set and rule-authoring databases.
 
 ## Optional browser reader
 
@@ -151,8 +157,11 @@ verification passed/failed. See [quality report](quality-acceptance-report.md).
   via the ordinary chat endpoint. Task deletion is not implemented.
 - Projects and long-term memory (`projects`/`memories`): explicit boundaries, human
   confirmation and version replacement; model-extracted candidates require confirmation.
-- `precheck-workflows.db` and `rule-studio.db`: experimental precheck workflows and
-  rule-studio drafts/confirmed versions, separate from the main conversation store.
+- `precheck-rules.db`, `precheck-materials.db`, `precheck-reviews.db` and
+  `precheck-rule-authoring.db`: frozen rule-set versions and origins, extracted material
+  blocks, review tasks/confirmations, and editable rule-authoring sessions/drafts/messages,
+  separate from the main conversation store. `precheck-workflows.db` and `rule-studio.db`
+  remain legacy experimental stores.
 
 ## Offline and capability boundary
 

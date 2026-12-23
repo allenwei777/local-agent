@@ -21,6 +21,12 @@
 .precheck-note { margin: 0; color: var(--pc-muted); font-size: 13px; }
 .precheck-limit { color: var(--pc-ink); font-weight: 600; }
 .precheck-local.ant-tag { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; font-size: 12px; }
+.precheck-subnav { display: flex; align-items: center; padding: 12px 0 2px; }
+.precheck-subnav .ant-segmented { max-width: 100%; }
+@container (max-width: 420px) {
+  .precheck-subnav .ant-segmented { width: 100%; }
+  .precheck-subnav .ant-segmented-item { flex: 1; text-align: center; }
+}
 .precheck-workspace, .precheck-review-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; }
 .precheck-workspace { padding: 18px 0; }
 .precheck-page form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

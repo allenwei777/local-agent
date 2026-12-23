@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Button, Menu, Tooltip } from "antd";
 import {
   AuditOutlined,
@@ -12,7 +12,6 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   MessageOutlined,
-  ProfileOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import type { MenuProps } from "antd";
@@ -24,13 +23,11 @@ import TerminalPage from "./pages/TerminalPage";
 import BrowserPage from "./pages/BrowserPage";
 import MemoryPage from "./pages/MemoryPage";
 import PrecheckPage from "./pages/PrecheckPage";
-import RulesPage from "./pages/RulesPage";
 
 const NAV: MenuProps["items"] = [
   { key: "/", icon: <MessageOutlined />, label: "对话" },
   { key: "/documents", icon: <DatabaseOutlined />, label: "知识库" },
   { key: "/precheck", icon: <AuditOutlined />, label: "材料预审" },
-  { key: "/rules", icon: <ProfileOutlined />, label: "规则工作台" },
   { key: "/terminal", icon: <CodeOutlined />, label: "AI终端" },
   { key: "/browser", icon: <GlobalOutlined />, label: "浏览器读取" },
   { key: "/memory", icon: <BookOutlined />, label: "项目记忆" },
@@ -42,7 +39,6 @@ const TITLES: Record<string, string> = {
   "/": "对话",
   "/documents": "知识库",
   "/precheck": "材料预审 · 实验",
-  "/rules": "规则工作台 · Aim 2",
   "/terminal": "AI终端 · 实验",
   "/browser": "浏览器读取 · 实验",
   "/memory": "项目记忆",
@@ -211,7 +207,8 @@ export default function App() {
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/precheck" element={<PrecheckPage />} />
-          <Route path="/rules" element={<RulesPage />} />
+          <Route path="/precheck/rules" element={<PrecheckPage />} />
+          <Route path="/rules" element={<Navigate to="/precheck/rules" replace />} />
           <Route path="/runs" element={<RunsPage />} />
         </Routes>
       </main>

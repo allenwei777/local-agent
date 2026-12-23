@@ -22,7 +22,7 @@ class PrecheckRuleSetService:
             raise PrecheckRuleSetError(404, "not_found", "没有找到该规则集版本")
         return record
 
-    def import_rule_set(self, rule_set: Any) -> dict:
+    def import_rule_set(self, rule_set: Any, *, origin: dict | None = None) -> dict:
         try:
             result = check_rule_set(rule_set)
         except ContractError as exc:
@@ -34,7 +34,7 @@ class PrecheckRuleSetService:
             raise PrecheckRuleSetError(
                 409, "version_exists", "规则集版本已存在，已冻结版本不能覆盖"
             )
-        record = self.repo.create(rule_set, result["snapshot_sha256"])
+        record = self.repo.create(rule_set, result["snapshot_sha256"], origin=origin)
         return record
 
     def list_versions(self, rule_set_id: str | None = None) -> dict:

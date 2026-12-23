@@ -404,7 +404,7 @@ OLLAMA_KEEP_ALIVE=20m</code></pre>
             <tbody>
               <tr><td>后端</td><td>Python FastAPI + Uvicorn（<code>127.0.0.1:8000</code>）</td><td>SSE 流式推送 <code>meta</code> / <code>thinking</code> / <code>token</code> / <code>citation</code> / <code>done</code>；自动意图路由；后台任务 worker</td></tr>
               <tr><td>前端</td><td>React 18 + Vite + TypeScript + Ant Design</td><td>对话页支持预设场景与四档思考强度（<code>off / low / high / xhigh</code>），流式展开思考过程、引用与执行记录</td></tr>
-              <tr><td>持久化</td><td>SQLite（<code>data/studio.db</code>）</td><td>保存会话与 thinking、文档、图片元数据、任务、项目记忆与运行事件；预审与规则工作台使用独立 SQLite 文件</td></tr>
+              <tr><td>持久化</td><td>SQLite（<code>data/studio.db</code>）</td><td>保存会话与 thinking、文档、图片元数据、任务、项目记忆与运行事件；材料预审、规则管理与规则集版本使用独立 SQLite 文件</td></tr>
               <tr><td>知识检索</td><td>bge-m3 + LanceDB + SQLite FTS5</td><td>稠密向量 + 中文二元词召回，RRF 融合；引用可跳回原文</td></tr>
               <tr><td>本地模型并存</td><td>qwen4（主力）/ qwen3:14b（9.3GB 备胎）/ bge-m3（1.2GB 检索）</td><td>磁盘可并存多个模型；同一时刻只驻留一个 LLM</td></tr>
             </tbody>

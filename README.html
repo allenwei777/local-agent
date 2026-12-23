@@ -803,7 +803,7 @@
         <div class="sec-head"><span class="sec-num">01</span><h2 data-toc="产品状态">产品状态：开发者 Alpha</h2></div>
         <div class="callout alpha">
           <p><strong>当前优先打磨本地聊天、资料知识库与可追溯引用。</strong></p>
-          <p>AI 终端、浏览器读取、材料预审与规则工作台为实验功能：现有测试不等于所有自然语言命令可靠或安全，使用前检查执行计划。</p>
+          <p>AI 终端、浏览器读取、材料预审与规则管理为实验功能：现有测试不等于所有自然语言命令可靠或安全，使用前检查执行计划。</p>
           <p>项目暂不宣称稳定 Beta、生产可用或无人监督自主执行。核心发布门槛及验证欠账见 <a href="docs/alpha-beta-quality.md">Alpha→Beta 质量计划</a>。</p>
         </div>
       </div>
@@ -811,7 +811,7 @@
         <div class="sec-head"><span class="sec-num">01</span><h2 data-toc="Status">Status: Developer Alpha</h2></div>
         <div class="callout alpha">
           <p><strong>The current focus is local chat, document knowledge bases, and traceable citations.</strong></p>
-          <p>The AI terminal, browser reader, material precheck, and rule studio are experimental: existing tests do not mean every natural-language command is reliable or safe. Review the execution plan before use.</p>
+          <p>The AI terminal, browser reader, material precheck, and rule authoring are experimental: existing tests do not mean every natural-language command is reliable or safe. Review the execution plan before use.</p>
           <p>The project does not claim stable Beta, production readiness, or unsupervised autonomous execution. See the <a href="docs/alpha-beta-quality.md">Alpha→Beta quality plan</a> for release gates and verification gaps.</p>
         </div>
       </div>
@@ -956,46 +956,46 @@
     <section class="section" id="precheck" data-section>
       <div class="lang lang-zh">
         <div class="sec-head"><span class="sec-num">04</span><h2 data-toc="材料预审">材料预审 <span class="badge exp">实验</span></h2></div>
-        <p>导航「材料预审 · 实验」内置一组<strong>合成的</strong>活动报名规则（校园交流会、社区志愿活动、公开讲座），把一次检查拆成四步。每步状态、尝试次数和工作流状态持久化在本地独立的 <code class="inline">precheck-workflows.db</code>；超时、失败或服务重启后可点击「从未完成步骤继续」，不会重复已完成步骤。材料正文上限 48000 字（预审上下文最高 65536 tokens；若 <code class="inline">.env</code> 的 <code class="inline">NUM_CTX</code> 更小，页头和接口会按安全预算自动下调上限）；预审跟随 <code class="inline">.env</code> 配置的本机聊天模型（参考部署可用 <code class="inline">qwen4:35b-a3b-nvfp4</code>，轻量环境可用 <code class="inline">qwen3:14b</code>）。</p>
+        <p>「材料预审 · 实验」分为「材料预审」与「规则管理」两个子模块。规则管理用自然语言对话澄清需求并生成规则集草稿，人工修订和确认后发布为不可覆盖的冻结版本；材料预审选择已发布版本，上传最多 5 个材料文件（单文件提取上限 48000 字，较小上下文自动下调上限），依次执行查询规则与材料、抽取事实、校验引用、生成草稿。</p>
         <div class="flow">
-          <div class="flow-step"><span class="n">1</span><b>提取材料</b><span>识别字段是否填写</span></div>
-          <div class="flow-step"><span class="n">2</span><b>查规则</b><span>按活动与报名人匹配</span></div>
-          <div class="flow-step"><span class="n">3</span><b>校验</b><span>对照规则判断状态</span></div>
-          <div class="flow-step"><span class="n">4</span><b>生成草稿</b><span>冻结引用供人工核对</span></div>
+          <div class="flow-step"><span class="n">1</span><b>选择规则集</b><span>只读已冻结发布版本</span></div>
+          <div class="flow-step"><span class="n">2</span><b>上传材料</b><span>解析文本块与行号</span></div>
+          <div class="flow-step"><span class="n">3</span><b>抽取与判定</b><span>代码按规则集校验</span></div>
+          <div class="flow-step"><span class="n">4</span><b>双证据确认</b><span>规则原文与材料引用</span></div>
         </div>
-        <p>草稿逐项列出检查状态和规则编号，同屏展示本次引用的规则原文与行号；缺少依据的字段会标记“依据不全”并阻止确认。确认前必须勾选“已核对材料和规则原文”，且只记录本机核对结果，不代表报名通过。</p>
+        <p>草稿逐字段展示填写值、状态、规则编号与原文行号、材料引用行号；依据不全、无依据、规则冲突或待确认会阻止确认，确认前必须勾选“我已核对材料和规则原文”。任务列表支持搜索、状态筛选、取消、重试、归档与过期清理。</p>
         <div class="callout">
-          <p>规则是可替换的合成样例，不是真实业务审核；模型与上下文走本地配置，不改变四步流程和人工确认边界。页内另有一个不保存的“规则试跑”区，可用内置规则或手填 JSON 规则临时试跑。</p>
+          <p>当前规则集支持申请人姓名、联系人邮箱、手机号、年龄、活动/人群范围、必填/选填、格式、长度、范围、一层例外与问题项；图片分辨率、OCR、附件检查只记录为问题项。AI 只出草稿，未经人工确认发布不会进入材料预审；不验证证件真假，不代表报名通过。</p>
         </div>
       </div>
       <div class="lang lang-en">
         <div class="sec-head"><span class="sec-num">04</span><h2 data-toc="Material precheck">Material precheck <span class="badge exp">Experimental</span></h2></div>
-        <p>The <strong>Material Precheck · Experimental</strong> page includes a set of <strong>synthetic</strong> event-registration rules (campus meetup, community volunteering, public lecture) and splits a check into four steps. Step status, attempt counts, and workflow state are persisted in a separate local <code class="inline">precheck-workflows.db</code>. After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without repeating completed steps. Material text is capped at 48,000 characters with up to 65,536 tokens of precheck context; smaller <code class="inline">NUM_CTX</code> values scale the effective cap down automatically. Precheck follows the local chat model configured in <code class="inline">.env</code> (e.g. <code class="inline">qwen4:35b-a3b-nvfp4</code> in the reference deployment, or lightweight <code class="inline">qwen3:14b</code>).</p>
+        <p><strong>Material Precheck · Experimental</strong> has two submodules: Material precheck and Rule authoring. Rule authoring clarifies requirements in natural language, drafts a rule set, and publishes it as an append-only frozen version after human revision and confirmation. Material precheck selects a published version, uploads up to five material files (48,000-character extraction cap per file; smaller contexts scale down automatically), then runs lookup, extraction, citation validation and drafting.</p>
         <div class="flow">
-          <div class="flow-step"><span class="n">1</span><b>Extract</b><span>Detect filled fields</span></div>
-          <div class="flow-step"><span class="n">2</span><b>Look up rules</b><span>Match event &amp; applicant</span></div>
-          <div class="flow-step"><span class="n">3</span><b>Validate</b><span>Judge against rules</span></div>
-          <div class="flow-step"><span class="n">4</span><b>Draft</b><span>Freeze citations for review</span></div>
+          <div class="flow-step"><span class="n">1</span><b>Select rule set</b><span>Frozen versions only</span></div>
+          <div class="flow-step"><span class="n">2</span><b>Upload material</b><span>Extract blocks and lines</span></div>
+          <div class="flow-step"><span class="n">3</span><b>Extract &amp; judge</b><span>Deterministic rule evaluation</span></div>
+          <div class="flow-step"><span class="n">4</span><b>Dual-evidence review</b><span>Rule text and material citations</span></div>
         </div>
-        <p>The draft lists each check status and rule IDs alongside the cited rule text and line numbers. Fields lacking evidence are marked “insufficient evidence” and block confirmation. Before confirming, you must check “I have reviewed the material and rule text”; only the local review result is recorded, and it does not mean the registration is approved.</p>
+        <p>The draft shows each field value, status, rule IDs/source lines and material citations. Missing or uncertain evidence, rule conflicts and undecided items block confirmation; confirmation requires checking “I have reviewed the material and rule text”. Tasks support search, status filters, cancel, retry, archive and expiry cleanup.</p>
         <div class="callout">
-          <p>Rules are replaceable synthetic samples, not a real business review; the model and context come from local configuration without changing the four steps or human-confirmation boundary. The page also has a non-persistent “Rule Trial” area for temporary runs with built-in rules or manually entered JSON rules.</p>
+          <p>Rule sets currently support applicant name, contact email, phone, age, event/audience scopes, required/optional, format, length, range, one-level exceptions and issues; image resolution, OCR and attachment checks are recorded as issues only. AI only drafts rules and unpublished drafts never enter precheck; precheck does not verify document authenticity or mean approval.</p>
         </div>
       </div>
     </section>
 
     <section class="section" id="rules" data-section>
       <div class="lang lang-zh">
-        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="规则工作台">规则工作台 <span class="badge exp">实验</span></h2></div>
-        <p>导航「规则工作台 · Aim 2」把一段 PRD 拆成可核对的规则：字段、适用人群、必填或选填、例外、原文依据。模型只出草稿，结构不合格会直接显示失败原因；人可以改表格、改 JSON 或写修订说明，每条修订都基于最新版本追加，不会覆盖历史。</p>
-        <p>确认需要勾选核对并比对草稿摘要，确认后生成只追加的版本；执行只使用已确认版本，回答“材料里填没填”，遇冲突、歧义、无依据时明确拒答。原文改动只追加新修订，旧版本仍可执行但必须重新确认。</p>
-        <p>当前只覆盖两个字段的必填性，规则是可替换的合成样例；确认只记在本机，不追溯到自然人。步骤说明与证据见 <a href="docs/aim2/README.md">docs/aim2</a>。</p>
+        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="规则管理">规则管理 <span class="badge exp">实验</span></h2></div>
+        <p>规则管理不再拥有独立侧边栏菜单，入口收进「材料预审」页内；旧 <code class="inline">/rules</code> 会重定向到 <code class="inline">/precheck/rules</code>。用户用自然语言描述活动、字段、必填/选填、格式/长度/范围、例外和暂不支持项，AI 对话澄清并生成规则集草稿。</p>
+        <p>草稿支持表格与 JSON 修订，每次修订追加为新修订且不覆盖历史；结构校验通过后，人工勾选核对并比对草稿摘要，才会冻结发布为只追加、不可覆盖的规则集版本。材料预审只读取这些已发布版本，不再手工导入 JSON 作为主路径。</p>
+        <p>未发布草稿不会进入材料预审；历史 Aim 2 规则工作台仅保留为旧实验后端与研究记录，不再是当前页面入口。</p>
       </div>
       <div class="lang lang-en">
-        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="Rule studio">Rule studio <span class="badge exp">Experimental</span></h2></div>
-        <p>Open <strong>Rule Studio · Aim 2</strong> to turn a PRD into checkable rules: field, audience scope, required or optional, exceptions, and source basis. The model only drafts; structurally invalid output shows the failure reason. Humans can edit the table, edit JSON, or write a revision note; each revision appends to the latest version and never overwrites history.</p>
-        <p>Confirmation requires a review checkbox and draft digest match; confirmed versions are append-only. Execution uses only a confirmed version and answers whether a material field is filled, refusing on conflict, ambiguity, or missing basis. Source changes append new revisions; old versions remain executable but need re-confirmation.</p>
-        <p>This experiment covers required-field presence for two fields only; rules are replaceable synthetic samples and confirmations stay local with no identity signature. See <a href="docs/aim2/README.md">docs/aim2</a> for steps and evidence.</p>
+        <div class="sec-head"><span class="sec-num">05</span><h2 data-toc="Rule authoring">Rule authoring <span class="badge exp">Experimental</span></h2></div>
+        <p>Rule authoring no longer has a standalone sidebar entry; it lives inside Material precheck, and legacy <code class="inline">/rules</code> redirects to <code class="inline">/precheck/rules</code>. Describe the event, fields, required/optional rules, constraints, exceptions and unsupported checks in natural language; the model clarifies and drafts a rule set.</p>
+        <p>Drafts support table and JSON edits; each edit appends a revision without overwriting history. After structural validation, explicit human review and draft digest matching are required before publishing an append-only frozen version. Material precheck reads only published versions, so manual JSON import is no longer the main path.</p>
+        <p>Unpublished drafts never enter material precheck. The legacy Aim 2 rule studio remains only as a historical backend/research record, not as the current page entry.</p>
       </div>
     </section>
 
@@ -1100,7 +1100,7 @@ bash scripts/start.sh</code></pre>
         <ol>
           <li>导入 <code class="inline">examples/sample-knowledge.md</code>，直接问“这份文档的设计原则是什么”，自动进入知识库问答并展示引用。</li>
           <li>直接要求“帮我计算 (73*4)+8/2”，自动进入 Agent 工具，展开执行记录观察调用过程。</li>
-          <li>到「材料预审 · 实验」用默认合成材料跑一轮工作流，或到「规则工作台 · Aim 2」粘贴一段 PRD 体验拆规则与确认版本。</li>
+          <li>到「材料预审 · 实验」进入「规则管理」，用自然语言描述预审需求并确认发布规则集；回到「材料预审」上传材料即可预审。</li>
         </ol>
         <p>聊天/任务中心的工具只读；需要 shell 时使用单独确认的 AI 终端。</p>
       </div>
@@ -1127,7 +1127,7 @@ bash scripts/start.sh</code></pre>
         <ol>
           <li>Import <code class="inline">examples/sample-knowledge.md</code> and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&amp;A with citations.</li>
           <li>Ask “compute (73*4)+8/2” — it auto-routes to Agent tools; expand the execution record to inspect the call.</li>
-          <li>Open <strong>Material Precheck · Experimental</strong> to run the default synthetic material, or open <strong>Rule Studio · Aim 2</strong> and paste a PRD to try rule extraction and confirmation.</li>
+          <li>Open <strong>Material Precheck · Experimental</strong> → <strong>Rule authoring</strong>, describe the precheck requirements in natural language and publish a confirmed rule set; return to <strong>Material precheck</strong> and upload material.</li>
         </ol>
         <p>Chat/task-center tools are read-only; use the separately confirmed AI terminal when you need a shell.</p>
       </div>
@@ -1144,7 +1144,7 @@ bash scripts/start.sh</code></pre>
               <tr><td>API</td><td>FastAPI / Pydantic / HTTPX</td></tr>
               <tr><td>推理</td><td>本地 Ollama 聊天与嵌入；模型能力（识图/工具/思考）取自本机模型声明</td></tr>
               <tr><td>文档解析</td><td>本地文本提取：文本/代码/结构化文件、XLSX/DOCX/PPTX/PDF（仅文本，无 OCR）</td></tr>
-              <tr><td>业务数据</td><td>SQLite：会话、图片元数据、文档、片段、任务队列、运行事件、项目与记忆；材料预审与规则工作台使用独立 SQLite 文件</td></tr>
+              <tr><td>业务数据</td><td>SQLite：会话、图片元数据、文档、片段、任务队列、运行事件、项目与记忆；材料预审、规则管理与规则集版本使用独立 SQLite 文件</td></tr>
               <tr><td>检索副本</td><td>LanceDB dense vectors + SQLite FTS5</td></tr>
             </tbody>
           </table>
@@ -1171,7 +1171,7 @@ bash scripts/start.sh</code></pre>
               <tr><td>API</td><td>FastAPI / Pydantic / HTTPX</td></tr>
               <tr><td>Inference</td><td>Local Ollama chat and embeddings; model capabilities (vision/tools/thinking) come from the installed model</td></tr>
               <tr><td>Document parsing</td><td>Local text extraction for text/code/structured files and XLSX/DOCX/PPTX/PDF (text only, no OCR)</td></tr>
-              <tr><td>Business data</td><td>SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck and rule studio use separate SQLite files</td></tr>
+              <tr><td>Business data</td><td>SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck, rule authoring, materials and frozen rule sets use separate SQLite files</td></tr>
               <tr><td>Retrieval copy</td><td>LanceDB dense vectors + SQLite FTS5</td></tr>
             </tbody>
           </table>
@@ -1241,7 +1241,7 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre
             <p>人工确认后可执行模型生成的命令，能访问当前账号的文件和网络，没有 OS 沙箱。两者不是同一条安全边界。</p>
           </div>
         </div>
-        <p>材料预审是合成规则的实验工作流；规则工作台只判断必填性，不校验格式、长度或真假；项目记忆只召回已生效且在预算内的条目；图片附件与模型输出不作为知识库证据。Agent 工具选择仍受模型能力影响，执行记录是动作摘要，不是隐藏推理。</p>
+        <p>材料预审仍是实验工作流：AI 只生成规则草稿与事实抽取结果，规则必须人工确认发布；材料预审不验证证件真假，也不支持图片分辨率或 OCR；项目记忆只召回已生效且在预算内的条目；图片附件与模型输出不作为知识库证据。Agent 工具选择仍受模型能力影响，执行记录是动作摘要，不是隐藏推理。</p>
         <p>当前支持本地静态打包运行（8000）及 Vite 开发热更新（5173）；单后端 worker，避免多实例共用数据库。无企业认证/审计/高可用，不对公网开放。物理断网、长期压力与完整安全审计未认证。</p>
       </div>
       <div class="lang lang-en">
@@ -1257,7 +1257,7 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre
             <p>After human confirmation, model-generated commands can execute and access files and networks available to the current account, with no OS sandbox. The two are not the same security boundary.</p>
           </div>
         </div>
-        <p>Material precheck is an experimental workflow with synthetic rules; the rule studio only checks required-field presence, not format, length, or truth; project memory recalls only active items within budget; image attachments and model output are not knowledge-base evidence. Agent tool selection still depends on model capability; execution records are action summaries, not hidden reasoning.</p>
+        <p>Material precheck remains experimental: AI only drafts rules and extracts material facts; rules require human publication, and precheck does not verify document authenticity or support image resolution/OCR; project memory recalls only active items within budget; image attachments and model output are not knowledge-base evidence. Agent tool selection still depends on model capability; execution records are action summaries, not hidden reasoning.</p>
         <p>Currently supports local static packaged runtime (8000) and Vite dev hot reload (5173); single backend worker to avoid multiple instances sharing the database. No enterprise auth/audit/high availability; not exposed to the public internet. Physical network isolation, long-running stress, and full security audits are not certified.</p>
       </div>
     </section>

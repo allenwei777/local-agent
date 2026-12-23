@@ -25,6 +25,18 @@ CREATE TABLE IF NOT EXISTS precheck_rule_set_active (
   updated_at TEXT NOT NULL,
   FOREIGN KEY (id, version) REFERENCES precheck_rule_sets(id, version)
 );
+CREATE TABLE IF NOT EXISTS precheck_rule_set_origins (
+  rule_set_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  origin_type TEXT NOT NULL,
+  session_id TEXT,
+  revision INTEGER,
+  draft_sha TEXT,
+  model TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (rule_set_id, version),
+  FOREIGN KEY (rule_set_id, version) REFERENCES precheck_rule_sets(id, version)
+);
 """
 
 
@@ -53,7 +65,7 @@ class PrecheckRuleSetRepository:
             ).fetchone()
         return row is not None
 
-    def create(self, rule_set: dict, snapshot_sha256: str) -> dict:
+    def create(self, rule_set: dict, snapshot_sha256: str, origin: dict | None = None) -> dict:
         created_at = _now()
         payload = json.dumps(rule_set, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         with closing(self.connect()) as conn, conn:
@@ -62,6 +74,13 @@ class PrecheckRuleSetRepository:
                 (rule_set["id"], rule_set["version"], rule_set["title"],
                  rule_set["source"], payload, snapshot_sha256, created_at),
             )
+            if origin is not None:
+                conn.execute(
+                    "INSERT INTO precheck_rule_set_origins VALUES (?,?,?,?,?,?,?,?)",
+                    (rule_set["id"], rule_set["version"], origin.get("origin_type", "manual"),
+                     origin.get("session_id"), origin.get("revision"), origin.get("draft_sha"),
+                     origin.get("model"), created_at),
+                )
             active = conn.execute(
                 "SELECT version FROM precheck_rule_set_active WHERE id=?",
                 (rule_set["id"],),

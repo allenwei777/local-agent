@@ -31,7 +31,7 @@
 </div>
 
 > **Developer Alpha**: the current focus is local chat, document knowledge bases, and traceable citations.
-> The AI terminal, browser reader, material precheck, and rule studio are experimental; existing tests do not mean every
+> The AI terminal, browser reader, material precheck, and rule authoring are experimental; existing tests do not mean every
 > natural-language command is reliable or safe. See the [Alpha→Beta quality plan](docs/alpha-beta-quality.md)
 > for release gates.
 
@@ -65,8 +65,8 @@ The first release is a single-user, single-machine developer product, not a mult
 | Experience | Model picker (thinking effort/output limit/presets/sampling), question outline, context usage, Markdown export, math/table/code rendering, draggable sidebar width | Available |
 | AI terminal | Natural-language command generation, side-effect checks, `y`/`n` approval, session transcript | Experimental |
 | Browser reader | Read-only extension, one-time pairing, background reconnect, per-site permission | Experimental |
-| Material precheck | Four-step workflow, rule citations, checkpoint resume, human confirmation | Experimental |
-| Rule studio | Turn PRD into checkable rules, manual revisions, confirmed versions, versioned required-field checks | Experimental |
+| Material precheck | Frozen rule-set versions, multi-file material blocks, four-step tasks, dual-evidence drafts, confirmation, cancel/retry/archive/cleanup | Experimental |
+| Rule authoring | Material-precheck submodule: natural-language clarification, rule-set drafts, editing, explicit publication and frozen versions | Experimental |
 
 ## Quick start
 
@@ -104,7 +104,7 @@ First run:
 
 1. Import `examples/sample-knowledge.md` and ask “what are the design principles in this document?” — it auto-routes to knowledge Q&A with citations.
 2. Ask “compute (73*4)+8/2” — it auto-routes to Agent tools; expand the execution record to inspect the call.
-3. Open **Material Precheck · Experimental** to run the default synthetic material, or open **Rule Studio · Aim 2** and paste a PRD to try rule extraction and confirmation.
+3. Open **Material Precheck · Experimental** → **Rule authoring**, describe the precheck requirements in natural language and publish a confirmed rule set; return to **Material precheck** and upload material.
 
 > Chat and task-center tools are read-only; use the separately confirmed AI terminal when you need a shell.
 
@@ -116,7 +116,7 @@ First run:
 | API | FastAPI / Pydantic / HTTPX |
 | Inference | Local Ollama chat and embeddings; model capabilities (vision/tools/thinking) come from the installed model |
 | Document parsing | Local text extraction for text/code/structured files and XLSX/DOCX/PPTX/PDF (text only, no OCR) |
-| Business data | SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck and rule studio use separate SQLite files |
+| Business data | SQLite: conversations, image metadata, documents, chunks, task queue, run events, projects and memory; precheck, rule authoring, materials and frozen rule sets use separate SQLite files |
 | Retrieval copy | LanceDB dense vectors + SQLite FTS5 |
 
 ## Tech stack
@@ -128,7 +128,7 @@ First run:
 | Embeddings & retrieval | `bge-m3` embeddings + LanceDB vectors + SQLite FTS5 Chinese bigrams with RRF fusion |
 | Backend | Python FastAPI + Uvicorn (127.0.0.1:8000), SSE events meta / thinking / token / citation / done |
 | Frontend | React 18 + TypeScript + Vite + Ant Design |
-| Data & storage | SQLite (conversations, image metadata, documents, jobs, memory, run events) plus local `data/` files; precheck and rule studio use separate SQLite files |
+| Data & storage | SQLite (conversations, image metadata, documents, jobs, memory, run events) plus local `data/` files; precheck, rule authoring and rule-set versions use separate SQLite files |
 | Deployment safety | Loopback-only binding, cloud disabled, startup preflight (port + memory), watchdog (memory / swap / model size / LLM count), human-confirmed terminal with no sandbox |
 
 See the [website tech-stack page](https://allenwei777.github.io/local-agent/stack.html) for the full chain
@@ -168,25 +168,16 @@ authorization; each item is limited to about 800 bytes.
 </details>
 
 <details>
-<summary><strong>Material precheck (experimental)</strong> · synthetic rules, four-step workflow, citations</summary>
+<summary><strong>Material precheck and rule authoring (experimental)</strong> · conversational rules, frozen versions, dual evidence</summary>
 
-The **Material Precheck · Experimental** page includes a set of **synthetic** event-registration rules
-(campus meetup, community volunteering, public lecture) and splits a check into four steps:
-**extract → look up rules → validate → draft**.
+The **Material Precheck · Experimental** page has two submodules:
 
-Step status, attempt counts, and workflow state are persisted in a separate local `precheck-workflows.db`.
-After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without
-repeating completed steps. Material text is capped at 48,000 characters with up to 65,536 tokens of
-precheck context; smaller `NUM_CTX` values scale the effective cap down automatically. Precheck follows the local
-chat model configured in `.env` (e.g. `qwen4:35b-a3b-nvfp4` in the reference deployment, or lightweight `qwen3:14b`).
+- **Rule authoring**: describe the event, fields, required/optional rules, constraints, exceptions and unsupported checks in natural language; the local model clarifies and drafts a rule set. You can edit the table or JSON, pass structural validation, explicitly confirm and publish an append-only frozen version.
+- **Material precheck**: select a frozen rule-set version, upload up to five material files (48,000-character extraction cap per file; smaller contexts scale the cap down), then run **lookup → extract → validate → draft**. Each field shows its value, status, rule IDs/rule source lines and material citations. Missing/uncertain evidence, conflicts and undecided items block confirmation; confirmation requires checking “I have reviewed the material and rule text”.
 
-The draft lists each check status and rule IDs alongside the cited rule text and line numbers. Fields
-lacking evidence are marked “insufficient evidence” and block confirmation. Before confirming, you must
-check “I have reviewed the material and rule text”; only the local review result is recorded, and it does
-not mean the registration is approved.
+Rule sets currently support four fields (applicant name, contact email, phone, age), campus/community/lecture events, student/staff scopes, `required/optional/format/length/range` rules and one-level required/optional exceptions. Image resolution, OCR, attachment inspection and cross-field conditions are recorded as issues only. Tasks, materials, frozen rule sets and authoring drafts use separate SQLite files (`precheck-reviews.db`, `precheck-materials.db`, `precheck-rules.db`, `precheck-rule-authoring.db`); task management includes search, status filters, cancel, retry, archive and expiry cleanup.
 
-> Rules are replaceable synthetic samples, not a real business review; the model and context come from local
-> configuration without changing the four steps or human-confirmation boundary.
+> Material precheck and rule authoring remain experimental. AI only drafts rules; unpublished drafts never enter precheck, and local confirmation does not mean registration or business approval.
 
 </details>
 
@@ -276,7 +267,7 @@ Repository source check: `python scripts/check-public.py`; it is an auxiliary ch
 - The first release does not support OCR/scanned-document recognition, web search, enterprise connectors, or multi-user login, and does not claim to fit hundreds of thousands of characters into one context. PDF/DOCX/PPTX/XLSX extraction is text-only and ignores embedded images or charts; image Q&A requires a local model marked as vision.
 - Long-document batch 1 supports 32 MB import, paginated preview, conversation-scoped retrieval, and resumable indexing; hierarchical summaries and whole-book Q&A are not implemented.
 - Agent tools are read-only; the AI terminal can execute commands after human confirmation and access files and networks available to the current account, with no OS sandbox.
-- Material precheck is an experimental workflow with synthetic rules; the rule studio only checks required-field presence, not format, length, or truth; project memory recalls only active items within budget.
+- Material precheck remains experimental: AI only drafts rules and extracts material facts; rules require human publication, and precheck does not verify document authenticity or support image resolution/OCR.
 - Image attachments and model output are not knowledge-base evidence.
 - Single backend worker, no enterprise auth/audit/high availability, not exposed to the public internet; physical network isolation, long-running stress, and full security audits are not certified.
 

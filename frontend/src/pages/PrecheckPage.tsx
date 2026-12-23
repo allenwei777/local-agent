@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Alert, Button, Collapse, Input, Modal, Select, Table, Tag, Typography } from "antd";
+import { Alert, Button, Collapse, Input, Modal, Segmented, Select, Table, Tag, Typography } from "antd";
+import { useLocation, useNavigate } from "react-router-dom";
 import PrecheckReviewWorkspace from "./PrecheckReviewWorkspace";
+import RuleAuthoringWorkspace from "./RuleAuthoringWorkspace";
 import PrecheckWorkflow, { revealRule } from "./PrecheckWorkflow";
 import "./precheck.css";
 
@@ -67,6 +69,9 @@ function FullRulesDialog({ onClose }: { onClose: () => void }) {
 }
 
 export default function PrecheckPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isRules = location.pathname.startsWith("/precheck/rules");
   const [showRules, setShowRules] = useState(false);
   const [maxMaterialChars, setMaxMaterialChars] = useState(DEFAULT_MAX_MATERIAL_CHARS);
   const [precheckModel, setPrecheckModel] = useState("");
@@ -168,28 +173,45 @@ export default function PrecheckPage() {
           <div>
             <p className="precheck-eyebrow">LOCAL AGENT / 实验工作台</p>
             <h1>材料预审</h1>
-            <p className="precheck-note">检查报名材料，对照规则原文，再由你确认草稿。单份材料正文最多 <strong className="precheck-limit">{maxMaterialChars} 字</strong>。{precheckModel ? ` 当前模型：${precheckModel}` : ""}</p>
+            <p className="precheck-note">{isRules
+              ? "用自然语言澄清需求并生成规则草稿；确认发布后，材料预审只读取已冻结的规则集版本。"
+              : <>检查报名材料，对照规则原文，再由你确认草稿。单份材料正文最多 <strong className="precheck-limit">{maxMaterialChars} 字</strong>。{precheckModel ? ` 当前模型：${precheckModel}` : ""}</>}</p>
           </div>
           <Tag className="precheck-local" color="green">仅本机处理</Tag>
         </header>
+        <div className="precheck-subnav">
+          <Segmented
+            aria-label="材料预审子模块"
+            value={isRules ? "rules" : "review"}
+            onChange={key => navigate(key === "rules" ? "/precheck/rules" : "/precheck")}
+            options={[
+              { value: "review", label: "材料预审" },
+              { value: "rules", label: "规则管理" },
+            ]}
+          />
+        </div>
 
-        <PrecheckReviewWorkspace />
-        {showRules && <FullRulesDialog onClose={() => setShowRules(false)} />}
+        {isRules ? (
+          <RuleAuthoringWorkspace onGoReview={() => navigate("/precheck")} />
+        ) : (
+          <>
+            <PrecheckReviewWorkspace />
+            {showRules && <FullRulesDialog onClose={() => setShowRules(false)} />}
 
-        <Collapse
-          className="precheck-legacy flat-collapse"
-          items={[{
-            key: "old-workflow",
-            label: "旧版材料预审实验（保留研究记录）",
-            children: (
-              <PrecheckWorkflow maxMaterialChars={maxMaterialChars} onViewRules={() => setShowRules(true)} />
-            ),
-          }, {
-            key: "legacy",
-            label: "规则试跑（不保存）",
-            children: (
-              <>
-                <p className="precheck-note">用合成材料临时试跑内置规则，也可以选择「手填规则」。结果不保存，不会修改主工作流的规则。</p>
+            <Collapse
+              className="precheck-legacy flat-collapse"
+              items={[{
+                key: "old-workflow",
+                label: "旧版材料预审实验（保留研究记录）",
+                children: (
+                  <PrecheckWorkflow maxMaterialChars={maxMaterialChars} onViewRules={() => setShowRules(true)} />
+                ),
+              }, {
+                key: "legacy",
+                label: "规则试跑（不保存）",
+                children: (
+                  <>
+                    <p className="precheck-note">用合成材料临时试跑内置规则，也可以选择「手填规则」。结果不保存，不会修改主工作流的规则。</p>
                 <div className="precheck-legacy-form">
                   <div className="precheck-field-heading">
                     <span>申请材料（纯文本）</span>
@@ -277,6 +299,8 @@ export default function PrecheckPage() {
             ),
           }]}
         />
+          </>
+        )}
       </div>
     </section>
   );

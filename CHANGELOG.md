@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Material precheck
+- Converged rule authoring into the material-precheck page as the **Rule authoring** submodule and removed the standalone sidebar entry; legacy `/rules` redirects to `/precheck/rules`. Material precheck now selects only frozen rule-set versions published from this module.
+- Added conversational rule authoring (`/api/precheck/rule-authoring`): natural-language messages are saved into the requirement source, the local model clarifies and drafts an Aim 3 rule set, human revisions append new revisions, and explicit digest-checked confirmation publishes a frozen version into `precheck-rules.db` with an origin record (`session_id`, revision, draft SHA, model). Drafts stay in `precheck-rule-authoring.db`; unpublished drafts never appear in material precheck.
+- Added rule-authoring tests for conversation persistence, generation failure visibility, structural validation, human revision, idempotent publication, version bumping after publication, and publication-origin integration; frontend tests cover constraint defaults, stale-draft blocking and publish gates.
 - Material precheck now follows the configured local `LLM_MODEL` instead of hardcoding
   `qwen3:14b`, uses up to 65536 tokens of context on large-model deployments, and raises
   the material text limit to 48000 characters; smaller configured contexts automatically
