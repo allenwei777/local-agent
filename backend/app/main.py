@@ -23,6 +23,7 @@ from app.precheck_material_service import PrecheckMaterialService
 from app.precheck_rag import RuleIndex
 from app.precheck_review_service import PrecheckReviewService
 from app.precheck_rule_service import PrecheckRuleSetService
+from app.precheck_worker_lock import PrecheckWorkerLock
 from app.precheck_workflow import Workflow, make_workflow_router
 from app.routes import (
     browser,
@@ -105,10 +106,19 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
             options={'num_ctx': review_num_ctx},
             extract_timeout=max(120.0, min(config.model_timeout_seconds, 180.0)),
             max_material_chars=material_char_limit(review_num_ctx),
+            retention_days=config.precheck_retention_days,
         )
+        worker_lock = PrecheckWorkerLock(config.db_path.with_name("precheck-worker.lock"))
+        worker_lock.acquire()
+        app.state.precheck_worker_lock = worker_lock
+        app.state.precheck_reviews.recover_interrupted()
         try:
             yield
         finally:
+            lock_obj = getattr(app.state, "precheck_worker_lock", None)
+            if lock_obj is not None:
+                lock_obj.release()
+                app.state.precheck_worker_lock = None
             browser_cleanup.cancel()
             await asyncio.gather(browser_cleanup, return_exceptions=True)
             for ws in list(app.state.browser.sockets):

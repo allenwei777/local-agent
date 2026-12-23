@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
-import { Alert, Button, Checkbox, Progress, Select, Steps, Table, Tag, Typography } from "antd";
+import { Alert, Button, Checkbox, Input, Progress, Select, Steps, Table, Tag, Typography } from "antd";
 
 export type RuleSetVersion = {
   rule_set_id: string; version: string; title: string; snapshot_sha256: string; created_at: string; active: boolean;
@@ -33,7 +33,14 @@ export type Review = {
   draft: Draft | null; confirmation?: { draft_id: string; confirmed_at: string };
   error?: { code: string; message: string }; raw_model_output?: string;
 };
-type Config = { max_material_chars: number; model: string; num_ctx?: number; extract_timeout_seconds?: number };
+type Config = { max_material_chars: number; model: string; num_ctx?: number; extract_timeout_seconds?: number; retention_days?: number };
+type TaskSummary = {
+  review_id: string; status: string; created_at?: string; updated_at?: string; archived?: boolean;
+  material_id?: string; rule_set_id?: string; rule_set_version?: string; event?: string; applicant?: string;
+  draft_id?: string | null; blocking?: string[]; confirmed_at?: string | null;
+  error_code?: string | null; error_message?: string | null; retry_count?: number;
+};
+type TaskScope = "active" | "archived" | "all";
 
 const REVIEW_KEY = "local-agent.precheck-review.v1";
 const MATERIAL_KEY = "local-agent.precheck-material.v1";
@@ -42,7 +49,10 @@ const DEFAULT_MAX_MATERIAL_CHARS = 48000;
 const EVENTS: Record<string, string> = { campus: "校园交流会", community: "社区志愿活动", lecture: "公开讲座" };
 const APPLICANTS: Record<string, string> = { student: "学生", staff: "工作人员" };
 const STATUS_LABELS: Record<string, string> = {
-  pending: "尚未运行", running: "执行中", draft_ready: "草稿已生成，待人工核对", completed: "已确认 · 完成", failed: "失败",
+  pending: "尚未运行", running: "执行中", draft_ready: "草稿已生成，待人工核对", completed: "已确认 · 完成", failed: "失败", cancelled: "已取消",
+};
+const TASK_STATUS_LABELS: Record<string, string> = {
+  pending: "排队中", running: "执行中", draft_ready: "草稿待核对", completed: "已确认", failed: "失败", cancelled: "已取消",
 };
 const STEP_LABELS: [string, string][] = [
   ["lookup", "查询规则与材料"], ["extract", "抽取事实"], ["validate", "校验引用"], ["draft", "生成草稿"],
@@ -93,6 +103,20 @@ export function describeLimit(totalChars: number, maxChars: number) {
   };
 }
 
+export function taskActionFlags(task: Pick<TaskSummary, "status" | "archived">) {
+  return {
+    canCancel: task.status === "running" || task.status === "pending",
+    canRetry: task.status === "failed" || task.status === "cancelled",
+    canArchive: !task.archived && task.status !== "running",
+    canUnarchive: Boolean(task.archived),
+    canDelete: task.status !== "running",
+  };
+}
+
+export function taskStatusLabel(status: string) {
+  return TASK_STATUS_LABELS[status] || status;
+}
+
 export function confirmGate(review: Review | null, reviewedDraft: string) {
   if (!review) return { allowed: false, message: "尚未生成草稿" };
   if (review.status === "completed") return { allowed: false, message: "已确认 · 完成" };
@@ -118,7 +142,8 @@ function StatusTag({ status }: { status: string }) {
 }
 
 function StepStatusTag({ status }: { status: string }) {
-  const color = status === "completed" ? "green" : status === "failed" ? "red" : status === "draft_ready" ? "blue" : status === "running" ? "processing" : "default";
+  const color = status === "completed" ? "green" : status === "failed" ? "red" : status === "draft_ready" ? "blue"
+    : status === "running" ? "processing" : status === "cancelled" ? "orange" : "default";
   return <Tag color={color} className="precheck-status">{STATUS_LABELS[status] || status}</Tag>;
 }
 
@@ -305,6 +330,16 @@ export default function PrecheckReviewWorkspace() {
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [selectedRule, setSelectedRule] = useState<string | null>(null);
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
+  const [tasks, setTasks] = useState<TaskSummary[]>([]);
+  const [tasksTotal, setTasksTotal] = useState(0);
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [taskError, setTaskError] = useState("");
+  const [taskMessage, setTaskMessage] = useState("");
+  const [taskQuery, setTaskQuery] = useState("");
+  const [taskStatus, setTaskStatus] = useState("");
+  const [taskScope, setTaskScope] = useState<TaskScope>("active");
+  const [taskActionId, setTaskActionId] = useState("");
+  const [taskRefreshTick, setTaskRefreshTick] = useState(0);
   const ruleInput = useRef<HTMLInputElement | null>(null);
   const materialInput = useRef<HTMLInputElement | null>(null);
 
@@ -321,6 +356,8 @@ export default function PrecheckReviewWorkspace() {
   const doneCount = STEP_LABELS.filter(([name]) => shownSteps?.[name]?.status === "succeeded").length;
   const busy = reviewBusy || materialBusy || ruleImportBusy || confirmBusy;
   const gate = confirmGate(review, reviewedDraft);
+  const hasRunningTasks = reviewBusy || tasks.some(task => task.status === "running" || task.status === "pending");
+  const refreshTasks = () => setTaskRefreshTick(value => value + 1);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -398,6 +435,183 @@ export default function PrecheckReviewWorkspace() {
     return () => { active = false; controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    async function load() {
+      setTasksLoading(true);
+      try {
+        const params = new URLSearchParams({ limit: "50" });
+        if (taskStatus) params.set("status", taskStatus);
+        if (taskQuery.trim()) params.set("q", taskQuery.trim());
+        if (taskScope === "archived") params.set("archived_only", "true");
+        if (taskScope === "all") params.set("include_archived", "true");
+        const data = await requestJson<{ reviews: TaskSummary[]; total: number }>(
+          `/api/precheck/reviews?${params.toString()}`, { signal: controller.signal }
+        );
+        if (!active) return;
+        setTasks(data.reviews ?? []);
+        setTasksTotal(data.total ?? 0);
+      } catch (err) {
+        if (active && (err as Error).name !== "AbortError") setTaskError((err as Error).message);
+      } finally {
+        if (active) setTasksLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; controller.abort(); };
+  }, [taskQuery, taskStatus, taskScope, taskRefreshTick]);
+
+  useEffect(() => {
+    if (!hasRunningTasks) return;
+    const timer = setInterval(() => setTaskRefreshTick(value => value + 1), 1500);
+    return () => clearInterval(timer);
+  }, [hasRunningTasks]);
+
+  async function loadTaskMaterial(materialId: string) {
+    try {
+      const value = await requestJson<Material>(`/api/precheck/materials/${encodeURIComponent(materialId)}`);
+      setMaterial(value);
+      localStorage.setItem(MATERIAL_KEY, materialId);
+    } catch {
+      setMaterial(null);
+    }
+  }
+
+  function adoptReview(value: Review) {
+    setReview(value);
+    setEvent(value.event);
+    setApplicant(value.applicant);
+    setReviewedDraft(value.status === "completed" && value.draft?.draft_id ? value.draft.draft_id : "");
+    setSelectedRule(null);
+    setSelectedCitation(null);
+    localStorage.setItem(REVIEW_KEY, value.review_id);
+    localStorage.setItem(RULE_KEY, `${value.rule_set_id}@@${value.rule_set_version}`);
+    setRuleKey(`${value.rule_set_id}@@${value.rule_set_version}`);
+  }
+
+  async function viewTask(task: TaskSummary) {
+    if (taskActionId) return;
+    setTaskActionId(task.review_id);
+    setTaskError("");
+    try {
+      const value = await requestJson<Review>(`/api/precheck/reviews/${encodeURIComponent(task.review_id)}`);
+      adoptReview(value);
+      await loadTaskMaterial(value.material_id);
+      setTaskMessage("");
+    } catch (err) {
+      setTaskError((err as Error).message);
+    } finally {
+      setTaskActionId("");
+    }
+  }
+
+  async function cancelTask(task: TaskSummary) {
+    if (taskActionId) return;
+    setTaskActionId(task.review_id);
+    setTaskError("");
+    try {
+      const value = await requestJson<Review>(`/api/precheck/reviews/${encodeURIComponent(task.review_id)}/cancel`, { method: "POST" });
+      if (review?.review_id === value.review_id) adoptReview(value);
+      setTaskMessage("任务已取消，不会继续写入草稿。");
+      refreshTasks();
+    } catch (err) {
+      setTaskError((err as Error).message);
+    } finally {
+      setTaskActionId("");
+    }
+  }
+
+  async function retryTask(task: TaskSummary) {
+    if (taskActionId) return;
+    setTaskActionId(task.review_id);
+    setTaskError("");
+    setTaskMessage("");
+    try {
+      const value = await requestJson<Review>(`/api/precheck/reviews/${encodeURIComponent(task.review_id)}/retry`, { method: "POST" });
+      adoptReview(value);
+      await loadTaskMaterial(value.material_id);
+      if (value.status === "failed") {
+        setTaskError(`重试失败：${value.error?.message || "任务仍未完成"}`);
+      } else if (value.status === "cancelled") {
+        setTaskMessage("任务已取消。");
+      } else {
+        setTaskMessage("已从失败步骤继续执行，成功步骤未重复调用模型。");
+      }
+      refreshTasks();
+    } catch (err) {
+      setTaskError((err as Error).message);
+      refreshTasks();
+    } finally {
+      setTaskActionId("");
+    }
+  }
+
+  async function archiveTask(task: TaskSummary, archived: boolean) {
+    if (taskActionId) return;
+    setTaskActionId(task.review_id);
+    setTaskError("");
+    try {
+      const value = await requestJson<Review>(`/api/precheck/reviews/${encodeURIComponent(task.review_id)}/${archived ? "archive" : "unarchive"}`, { method: "POST" });
+      if (review?.review_id === value.review_id) setReview(value);
+      setTaskMessage(archived ? "任务已归档，仍可通过“已归档”筛选回查。" : "任务已取消归档。");
+      refreshTasks();
+    } catch (err) {
+      setTaskError((err as Error).message);
+    } finally {
+      setTaskActionId("");
+    }
+  }
+
+  async function deleteTask(task: TaskSummary) {
+    if (taskActionId) return;
+    if (!window.confirm(`确定删除任务 ${task.review_id.slice(0, 8)}…？删除后该任务的草稿和确认记录不可恢复，其他任务不受影响。`)) return;
+    setTaskActionId(task.review_id);
+    setTaskError("");
+    try {
+      await requestJson(`/api/precheck/reviews/${encodeURIComponent(task.review_id)}`, { method: "DELETE" });
+      if (review?.review_id === task.review_id) {
+        setReview(null);
+        setReviewedDraft("");
+        localStorage.removeItem(REVIEW_KEY);
+      }
+      setTaskMessage("任务已删除。");
+      refreshTasks();
+    } catch (err) {
+      setTaskError((err as Error).message);
+    } finally {
+      setTaskActionId("");
+    }
+  }
+
+  async function cleanupTasks() {
+    if (taskActionId) return;
+    const days = config.retention_days ?? 30;
+    if (!window.confirm(`将清理超过 ${days} 天的失败、已取消或已归档任务；未归档草稿和已确认任务会保留。继续？`)) return;
+    setTaskActionId("cleanup");
+    setTaskError("");
+    try {
+      const result = await requestJson<{ deleted: number; matched: number }>("/api/precheck/reviews/cleanup", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ older_than_days: days, dry_run: false }),
+      });
+      if (review) {
+        const current = await requestJson<Review>(`/api/precheck/reviews/${encodeURIComponent(review.review_id)}`).catch(() => null);
+        if (!current) {
+          setReview(null);
+          setReviewedDraft("");
+          localStorage.removeItem(REVIEW_KEY);
+        }
+      }
+      setTaskMessage(`已清理 ${result.deleted} 条过期任务（匹配 ${result.matched} 条）。`);
+      refreshTasks();
+    } catch (err) {
+      setTaskError((err as Error).message);
+    } finally {
+      setTaskActionId("");
+    }
+  }
 
   async function handleRuleFile(file?: File) {
     if (!file || ruleImportBusy) return;
@@ -479,6 +693,7 @@ export default function PrecheckReviewWorkspace() {
       }
     } finally {
       setReviewBusy(false);
+      refreshTasks();
     }
   }
 
@@ -493,6 +708,7 @@ export default function PrecheckReviewWorkspace() {
       });
       setReview(updated);
       setReviewedDraft(updated.draft?.draft_id ?? "");
+      refreshTasks();
     } catch (err) {
       setReviewError((err as Error).message || "确认失败，请重新核对当前草稿");
     } finally {
@@ -637,8 +853,105 @@ export default function PrecheckReviewWorkspace() {
         />
       )}
       {review && !review.draft && review.status === "failed" && (
-        <Alert type="warning" showIcon message="本次没有生成草稿。请查看左侧失败原因，修正材料或规则集后点击“重新预审”。" />
+        <Alert type="warning" showIcon message="本次没有生成草稿。请查看左侧失败原因，修正材料或规则集后点击“重新预审”，或在任务列表点击“重试”。" />
+      )}
+      {review && !review.draft && review.status === "cancelled" && (
+        <Alert type="info" showIcon message="任务已取消，未生成草稿。可在任务列表点击“重试”从取消步骤继续。" />
       )}
     </div>
+
+    <section className="precheck-tasks" aria-label="预审任务管理">
+      <div className="precheck-section-heading">
+        <h2>预审任务管理</h2>
+        <div className="precheck-task-tools">
+          <Button size="small" disabled={tasksLoading} onClick={refreshTasks}>刷新任务</Button>
+          <Button size="small" disabled={Boolean(taskActionId)} onClick={() => void cleanupTasks()}>清理过期任务</Button>
+        </div>
+      </div>
+      <p className="precheck-note">
+        保留策略：默认 {config.retention_days ?? 30} 天；清理只删除超期的失败、已取消或已归档任务，未归档草稿和已确认任务保留。任务执行期间可在此取消，中断或失败后可重试；同一任务并发重试只会启动一次模型调用。
+      </p>
+      <div className="precheck-task-filters">
+        <Input aria-label="搜索预审任务" placeholder="搜索任务 ID、材料、规则或字段值" allowClear
+          value={taskQuery} onChange={event => setTaskQuery(event.target.value)} />
+        <Select aria-label="筛选任务状态" value={taskStatus} onChange={setTaskStatus}
+          options={[
+            { value: "", label: "全部状态" },
+            { value: "running", label: "执行中" },
+            { value: "draft_ready", label: "草稿待核对" },
+            { value: "completed", label: "已确认" },
+            { value: "failed", label: "失败" },
+            { value: "cancelled", label: "已取消" },
+          ]} />
+        <Select aria-label="筛选归档范围" value={taskScope} onChange={value => setTaskScope(value as TaskScope)}
+          options={[
+            { value: "active", label: "未归档" },
+            { value: "archived", label: "已归档" },
+            { value: "all", label: "全部（含归档）" },
+          ]} />
+        <span className="precheck-note">共 {tasksTotal} 条</span>
+      </div>
+      {taskError && <Alert type="error" showIcon role="alert" message={taskError} />}
+      {taskMessage && <Alert type="success" showIcon message={taskMessage} />}
+      <Table<TaskSummary>
+        className="precheck-task-table"
+        size="small"
+        rowKey="review_id"
+        loading={tasksLoading}
+        dataSource={tasks}
+        pagination={{ pageSize: 5, hideOnSinglePage: tasks.length <= 5 }}
+        scroll={{ x: 860 }}
+        locale={{ emptyText: "没有符合条件的预审任务" }}
+        columns={[
+          {
+            title: "状态", width: 140,
+            render: (_, task) => <div className="precheck-task-status">
+              <Tag color={task.status === "completed" ? "green" : task.status === "failed" ? "red"
+                : task.status === "draft_ready" ? "blue" : task.status === "running" ? "processing"
+                  : task.status === "cancelled" ? "orange" : "default"}>{TASK_STATUS_LABELS[task.status] || task.status}</Tag>
+              {task.archived && <Tag>已归档</Tag>}
+            </div>,
+          },
+          {
+            title: "任务 / 材料 / 规则", render: (_, task) => <div className="precheck-task-meta">
+              <strong>{task.review_id.slice(0, 8)}…</strong>
+              <span>{(task.material_id || "").slice(0, 10)}… · {task.rule_set_id}@{task.rule_set_version}</span>
+            </div>,
+          },
+          {
+            title: "结果 / 错误",
+            render: (_, task) => task.confirmed_at ? `已确认 ${new Date(task.confirmed_at).toLocaleString()}`
+              : task.error_code ? `${task.error_code}：${task.error_message || ""}`
+                : task.blocking && task.blocking.length > 0 ? `阻断字段：${task.blocking.join("、")}` : "—",
+          },
+          {
+            title: "更新时间", width: 160,
+            render: (_, task) => task.updated_at || task.created_at ? new Date(task.updated_at || task.created_at || "").toLocaleString() : "—",
+          },
+          {
+            title: "操作", width: 270,
+            render: (_, task) => {
+              const working = taskActionId === task.review_id;
+              const flags = taskActionFlags(task);
+              return <div className="precheck-task-actions">
+                <Button size="small" disabled={Boolean(taskActionId)} onClick={() => void viewTask(task)}>查看</Button>
+                {flags.canCancel && (
+                  <Button size="small" danger loading={working && taskActionId !== "cleanup"} disabled={Boolean(taskActionId) && !working} onClick={() => void cancelTask(task)}>取消</Button>
+                )}
+                {flags.canRetry && (
+                  <Button size="small" type="primary" loading={working && taskActionId !== "cleanup"} disabled={Boolean(taskActionId) && !working} onClick={() => void retryTask(task)}>重试</Button>
+                )}
+                {flags.canUnarchive ? (
+                  <Button size="small" disabled={Boolean(taskActionId)} onClick={() => void archiveTask(task, false)}>取消归档</Button>
+                ) : flags.canArchive ? (
+                  <Button size="small" disabled={Boolean(taskActionId)} onClick={() => void archiveTask(task, true)}>归档</Button>
+                ) : null}
+                <Button size="small" danger disabled={Boolean(taskActionId) || !flags.canDelete} onClick={() => void deleteTask(task)}>删除</Button>
+              </div>;
+            },
+          },
+        ]}
+      />
+    </section>
   </section>;
 }

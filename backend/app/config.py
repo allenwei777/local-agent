@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     max_document_bytes: int = Field(default=32 * 1024 * 1024, ge=1024, le=64 * 1024 * 1024)
     terminal_workspace: Path = ROOT
     top_k: int = Field(default=6, ge=1, le=20)
+    precheck_retention_days: int = Field(default=30, ge=0, le=3650)
 
     @field_validator("ollama_base_url")
     @classmethod

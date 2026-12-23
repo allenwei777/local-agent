@@ -106,3 +106,20 @@
   .precheck-material-preview { max-height: 360px; }
   .precheck-review-footer .precheck-confirm { align-items: flex-start; flex-direction: column; }
 }
+
+.precheck-tasks { min-width: 0; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--pc-line); display: flex; flex-direction: column; gap: 10px; }
+.precheck-task-tools, .precheck-task-filters, .precheck-task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.precheck-task-filters { display: grid; grid-template-columns: minmax(180px, 1fr) 150px 160px auto; align-items: center; }
+.precheck-task-status { display: flex; flex-wrap: wrap; gap: 4px; }
+.precheck-task-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.precheck-task-meta strong { font-weight: 600; }
+.precheck-task-meta span { color: var(--pc-muted); font-size: 12px; overflow-wrap: anywhere; }
+.precheck-task-actions { gap: 4px; }
+.precheck-tasks .ant-table-cell { vertical-align: top; }
+@container (max-width: 860px) {
+  .precheck-task-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .precheck-task-filters .ant-input-affix-wrapper { grid-column: 1 / -1; }
+}
+@container (max-width: 520px) {
+  .precheck-task-filters { grid-template-columns: minmax(0, 1fr); }
+}

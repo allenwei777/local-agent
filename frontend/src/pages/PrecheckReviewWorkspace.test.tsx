@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  DraftReviewPanel, MaterialLimitBanner, confirmGate, describeLimit,
+  DraftReviewPanel, MaterialLimitBanner, confirmGate, describeLimit, taskActionFlags, taskStatusLabel,
 } from "./PrecheckReviewWorkspace";
 import type { Review } from "./PrecheckReviewWorkspace";
 
@@ -92,5 +92,23 @@ describe("draft review panel rendering", () => {
     expect(html).toContain("确认完成");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*确认完成/s);
     expect(html).toContain("不代表报名通过或业务审批通过");
+  });
+});
+
+
+describe("precheck task action gates", () => {
+  it("offers cancel only while running and retry only after failure or cancel", () => {
+    expect(taskActionFlags({ status: "running", archived: false })).toEqual({
+      canCancel: true, canRetry: false, canArchive: false, canUnarchive: false, canDelete: false,
+    });
+    expect(taskActionFlags({ status: "failed", archived: false })).toEqual({
+      canCancel: false, canRetry: true, canArchive: true, canUnarchive: false, canDelete: true,
+    });
+    expect(taskActionFlags({ status: "cancelled", archived: true })).toEqual({
+      canCancel: false, canRetry: true, canArchive: false, canUnarchive: true, canDelete: true,
+    });
+    expect(taskActionFlags({ status: "completed", archived: false }).canRetry).toBe(false);
+    expect(taskStatusLabel("cancelled")).toBe("已取消");
+    expect(taskStatusLabel("unknown")).toBe("unknown");
   });
 });
