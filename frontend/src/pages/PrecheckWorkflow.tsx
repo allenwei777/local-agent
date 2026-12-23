@@ -32,7 +32,7 @@ const stepStatus = (status?: string): "wait" | "process" | "finish" | "error" =>
   return "wait";
 };
 
-export default function PrecheckWorkflow({ onViewRules }: { onViewRules: () => void }) {
+export default function PrecheckWorkflow({ onViewRules, maxMaterialChars = 12000 }: { onViewRules: () => void; maxMaterialChars?: number }) {
   const [material, setMaterial] = useState("申请人：小林\n联系人邮箱：");
   const [event, setEvent] = useState("community");
   const [applicant, setApplicant] = useState("student");
@@ -142,9 +142,9 @@ export default function PrecheckWorkflow({ onViewRules }: { onViewRules: () => v
         </div>
         <div className="precheck-field-heading">
           <label htmlFor="flow-material">材料正文</label>
-          <span>{material.length} / 4000</span>
+          <span>{material.length} / {maxMaterialChars}</span>
         </div>
-        <Input.TextArea id="flow-material" maxLength={4000} required value={material} disabled={executing}
+        <Input.TextArea id="flow-material" maxLength={maxMaterialChars} required value={material} disabled={executing}
           autoSize={{ minRows: 4, maxRows: 12 }} onChange={(e) => setMaterial(e.target.value)} />
         <Checkbox className="precheck-check" checked={simulate} disabled={executing} onChange={(e) => setSimulate(e.target.checked)}>
           模拟首次查规则超时（仅演练）

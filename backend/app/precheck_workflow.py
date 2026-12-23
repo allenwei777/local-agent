@@ -14,7 +14,18 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import Field
 
-from app.precheck import LabError, Presence, Rule, Strict, chat, unique_keys, validate_draft
+from app.precheck import (
+    MAX_MATERIAL_CHARS,
+    MODEL,
+    OLLAMA,
+    LabError,
+    Presence,
+    Rule,
+    Strict,
+    chat,
+    unique_keys,
+    validate_draft,
+)
 from app.precheck_rag import SOURCE, split
 
 STEPS = ('extract', 'lookup', 'validate', 'draft')
@@ -23,7 +34,7 @@ PROMPT = ('只从材料判断是否填写了申请人姓名和联系人邮箱。
 
 
 class WorkflowInput(Strict):
-    material: str = Field(min_length=1, max_length=4000, pattern=r'\S')
+    material: str = Field(min_length=1, max_length=MAX_MATERIAL_CHARS, pattern=r'\S')
     event: str
     applicant: str
     simulate_lookup_timeout: bool = False
@@ -52,11 +63,12 @@ def reviewable_draft(key, items, evidence):
     return {**snapshot, 'draft_id': sha256(encoded).hexdigest()}
 
 
-async def extract(material):
+async def extract(material, *, model=MODEL, url=OLLAMA, options=None):
     messages = [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': material}]
     # The extraction step owns the deadline, including a cold model load.
     async with httpx.AsyncClient(trust_env=False, timeout=None) as client:
-        reply = await chat(client, messages, format=Presence.model_json_schema())
+        reply = await chat(client, messages, model=model, url=url, options=options,
+                           format=Presence.model_json_schema())
     return Presence.model_validate(json.loads(reply['content'], object_pairs_hook=unique_keys)).model_dump()
 
 
@@ -67,8 +79,15 @@ async def lookup_rules(data):
 
 
 class Workflow:
-    def __init__(self, path: Path, extractor=extract, lookup=lookup_rules):
+    def __init__(self, path: Path, extractor=None, lookup=lookup_rules, *, model=MODEL,
+                 url=OLLAMA, options=None, extract_timeout: float = 120.0):
         self.path = path
+        self.model = model
+        self.extract_timeout = extract_timeout
+        if extractor is None:
+            async def default_extractor(material):
+                return await extract(material, model=model, url=url, options=options)
+            extractor = default_extractor
         self.extractor = extractor
         self.lookup = lookup
         self.inflight: set[str] = set()
@@ -167,7 +186,7 @@ class Workflow:
     async def execute(self, name, state):
         data, steps = state['input'], state['steps']
         if name == 'extract':
-            output = await asyncio.wait_for(self.extractor(data['material']), 45)
+            output = await asyncio.wait_for(self.extractor(data['material']), self.extract_timeout)
             return Presence.model_validate(output).model_dump()
         if name == 'lookup':
             if data['simulate_lookup_timeout'] and steps[name]['attempts'] == 1:
@@ -196,6 +215,11 @@ def make_workflow_router(flow):
         except (OSError, UnicodeError) as exc:
             raise HTTPException(503, '暂时无法读取内置规则全文') from exc
         return PlainTextResponse(text, headers={'Cache-Control': 'no-store'})
+
+    @router.get('/config')
+    def read_config():
+        return {'max_material_chars': MAX_MATERIAL_CHARS, 'model': flow.model,
+                'extract_timeout_seconds': flow.extract_timeout}
 
     @router.get('/{key}')
     async def read(key: UUID):

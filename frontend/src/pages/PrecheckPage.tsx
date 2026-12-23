@@ -12,6 +12,8 @@ type Result = {
   retrieval?: { source: string; evidence: Evidence[]; incomplete_fields: string[] };
 };
 
+const DEFAULT_MAX_MATERIAL_CHARS = 12000;
+
 const SAMPLE_RULES = JSON.stringify([
   { id: "R1", field: "申请人姓名", required: true, scope: "all" },
   { id: "R2", field: "联系人邮箱", required: true, scope: "student" },
@@ -65,6 +67,8 @@ function FullRulesDialog({ onClose }: { onClose: () => void }) {
 
 export default function PrecheckPage() {
   const [showRules, setShowRules] = useState(false);
+  const [maxMaterialChars, setMaxMaterialChars] = useState(DEFAULT_MAX_MATERIAL_CHARS);
+  const [precheckModel, setPrecheckModel] = useState("");
   const [material, setMaterial] = useState("申请人：小林\n联系人邮箱：");
   const [applicant, setApplicant] = useState("student");
   const [rules, setRules] = useState(SAMPLE_RULES);
@@ -73,6 +77,19 @@ export default function PrecheckPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
   const current = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void fetch("/api/precheck/workflows/config", { signal: request.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (request.signal.aborted || !data) return;
+        if (Number.isFinite(data.max_material_chars)) setMaxMaterialChars(data.max_material_chars);
+        if (typeof data.model === "string") setPrecheckModel(data.model);
+      })
+      .catch(() => {});
+    return () => request.abort();
+  }, []);
 
   useEffect(() => () => {
     const request = current.current;
@@ -144,12 +161,12 @@ export default function PrecheckPage() {
           <div>
             <p className="precheck-eyebrow">LOCAL AGENT / 实验工作台</p>
             <h1>材料预审</h1>
-            <p className="precheck-note">检查报名材料，对照规则原文，再由你确认草稿。</p>
+            <p className="precheck-note">检查报名材料，对照规则原文，再由你确认草稿。{precheckModel ? ` 当前模型：${precheckModel}` : ""}</p>
           </div>
           <Tag className="precheck-local" color="green">仅本机处理</Tag>
         </header>
 
-        <PrecheckWorkflow onViewRules={() => setShowRules(true)} />
+        <PrecheckWorkflow maxMaterialChars={maxMaterialChars} onViewRules={() => setShowRules(true)} />
         {showRules && <FullRulesDialog onClose={() => setShowRules(false)} />}
 
         <Collapse
@@ -161,8 +178,8 @@ export default function PrecheckPage() {
               <>
                 <p className="precheck-note">用合成材料临时试跑内置规则，也可以选择「手填规则」。结果不保存，不会修改主工作流的规则。</p>
                 <div className="precheck-legacy-form">
-                  <label>申请材料（纯文本）
-                    <Input.TextArea value={material} maxLength={4000} required disabled={pending} autoSize={{ minRows: 3, maxRows: 8 }}
+                  <label>申请材料（纯文本，最多 {maxMaterialChars} 字）
+                    <Input.TextArea value={material} maxLength={maxMaterialChars} required disabled={pending} autoSize={{ minRows: 3, maxRows: 8 }}
                       onChange={e => setMaterial(e.target.value)} />
                   </label>
                   <label>报名人类型

@@ -176,15 +176,16 @@ The **Material Precheck · Experimental** page includes a set of **synthetic** e
 
 Step status, attempt counts, and workflow state are persisted in a separate local `precheck-workflows.db`.
 After a timeout, failure, or service restart, click “Resume from unfinished step” to continue without
-repeating completed steps.
+repeating completed steps. Material text is capped at 12,000 characters; precheck follows the local chat model
+configured in `.env` (e.g. `qwen4:35b-a3b-nvfp4` in the reference deployment, or lightweight `qwen3:14b`).
 
 The draft lists each check status and rule IDs alongside the cited rule text and line numbers. Fields
 lacking evidence are marked “insufficient evidence” and block confirmation. Before confirming, you must
 check “I have reviewed the material and rule text”; only the local review result is recorded, and it does
 not mean the registration is approved.
 
-> This experiment always uses local `qwen3:14b`; the rules are replaceable synthetic samples, not a real
-> business review.
+> Rules are replaceable synthetic samples, not a real business review; the model and context come from local
+> configuration without changing the four steps or human-confirmation boundary.
 
 </details>
 

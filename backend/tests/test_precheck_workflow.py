@@ -1,9 +1,12 @@
 import asyncio
+import json
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.precheck import MAX_MATERIAL_CHARS, Input, chat
 from app.precheck_rag import SOURCE
 from app.precheck_workflow import Workflow, make_workflow_router
 
@@ -162,3 +165,63 @@ def test_legacy_draft_gets_review_snapshot_without_rerun(tmp_path):
     assert read['status'] == 'draft_ready' and read['draft'] == draft
     assert attempts(read) == [1, 1, 1, 1]
     assert flow.confirm(key, draft['draft_id'])['status'] == 'completed'
+
+def test_config_and_material_limit_match_stronger_model_budget(tmp_path):
+    with client(Workflow(tmp_path / 'flow.db', model='qwen4:35b-a3b-nvfp4',
+                         options={'num_ctx': 32768}, extract_timeout=180)) as c:
+        cfg = c.get(BASE + '/config')
+        assert cfg.status_code == 200
+        assert cfg.json() == {
+            'max_material_chars': MAX_MATERIAL_CHARS,
+            'model': 'qwen4:35b-a3b-nvfp4',
+            'extract_timeout_seconds': 180,
+        }
+        body = {**BODY, 'material': 'a' * MAX_MATERIAL_CHARS}
+        assert c.post(BASE, json=body).status_code == 201
+        assert c.post(BASE, json={**body, 'material': 'a' * (MAX_MATERIAL_CHARS + 1)}).status_code == 422
+        legacy = Input.model_validate({'material': 'a' * MAX_MATERIAL_CHARS,
+                                       'applicant': 'student', 'rules': [], 'event': 'lecture'})
+        assert len(legacy.material) == MAX_MATERIAL_CHARS
+
+
+@pytest.mark.asyncio
+async def test_chat_forwards_configured_model_url_and_options():
+    seen = {}
+
+    def handler(request):
+        seen['url'] = str(request.url)
+        seen['body'] = json.loads(request.content)
+        return httpx.Response(200, json={
+            'message': {'content': '{"has_name": true, "has_email": false}'},
+            'done': True,
+        })
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        reply = await chat(http, [{'role': 'user', 'content': '材料'}],
+                           model='qwen4:35b-a3b-nvfp4',
+                           url='http://127.0.0.1:11434/api/chat',
+                           options={'num_ctx': 32768},
+                           format={'type': 'object'})
+    assert reply['content'] == '{"has_name": true, "has_email": false}'
+    assert seen['url'] == 'http://127.0.0.1:11434/api/chat'
+    assert seen['body']['model'] == 'qwen4:35b-a3b-nvfp4'
+    assert seen['body']['options']['num_ctx'] == 32768
+    assert seen['body']['options']['temperature'] == 0
+    assert seen['body']['format'] == {'type': 'object'}
+
+
+def test_default_extractor_receives_configured_model_and_options(tmp_path, monkeypatch):
+    captured = {}
+
+    async def fake_extract(material, *, model, url, options):
+        captured.update(material=material, model=model, url=url, options=options)
+        return {'has_name': True, 'has_email': False}
+
+    monkeypatch.setattr('app.precheck_workflow.extract', fake_extract)
+    flow = Workflow(tmp_path / 'flow.db', model='qwen4:35b-a3b-nvfp4',
+                    url='http://127.0.0.1:11434/api/chat', options={'num_ctx': 16384})
+    key = flow.create({**BODY, 'simulate_lookup_timeout': False})['id']
+    done = asyncio.run(flow.run(key))
+    assert done['status'] == 'draft_ready'
+    assert captured == {'material': BODY['material'], 'model': 'qwen4:35b-a3b-nvfp4',
+                        'url': 'http://127.0.0.1:11434/api/chat', 'options': {'num_ctx': 16384}}
