@@ -21,6 +21,7 @@ from app.precheck import PRECHECK_NUM_CTX_CAP, material_char_limit, precheck
 from app.precheck import make_router as make_precheck_router
 from app.precheck_material_service import PrecheckMaterialService
 from app.precheck_rag import RuleIndex
+from app.precheck_review_service import PrecheckReviewService
 from app.precheck_rule_service import PrecheckRuleSetService
 from app.precheck_workflow import Workflow, make_workflow_router
 from app.routes import (
@@ -35,6 +36,7 @@ from app.routes import (
     terminal,
 )
 from app.routes.precheck_materials import make_router as make_precheck_materials_router
+from app.routes.precheck_reviews import make_router as make_precheck_reviews_router
 from app.routes.precheck_rule_sets import make_router as make_precheck_rule_sets_router
 from app.rule_studio_service import RuleStudioService
 from app.store.browser import BrowserPairingStore
@@ -44,6 +46,7 @@ from app.store.documents import DocumentRepository
 from app.store.jobs import JobRepository
 from app.store.memories import MemoryRepository
 from app.store.precheck_materials import PrecheckMaterialRepository
+from app.store.precheck_reviews import PrecheckReviewRepository
 from app.store.precheck_rules import PrecheckRuleSetRepository
 from app.store.rule_studio import RuleStudioRepository
 from app.store.runs import RunRepository
@@ -92,6 +95,17 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
             PrecheckRuleSetRepository(config.db_path.with_name('precheck-rules.db')))
         app.state.precheck_materials = PrecheckMaterialService(
             PrecheckMaterialRepository(config.db_path.with_name('precheck-materials.db')), config)
+        review_num_ctx = min(config.num_ctx, PRECHECK_NUM_CTX_CAP)
+        app.state.precheck_reviews = PrecheckReviewService(
+            PrecheckReviewRepository(config.db_path.with_name('precheck-reviews.db')),
+            app.state.precheck_rule_sets,
+            app.state.precheck_materials,
+            model=config.llm_model,
+            url=f"{config.ollama_base_url}/api/chat",
+            options={'num_ctx': review_num_ctx},
+            extract_timeout=max(120.0, min(config.model_timeout_seconds, 180.0)),
+            max_material_chars=material_char_limit(review_num_ctx),
+        )
         try:
             yield
         finally:
@@ -196,6 +210,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
     )))
     app.include_router(make_precheck_rule_sets_router(lambda: app.state.precheck_rule_sets))
     app.include_router(make_precheck_materials_router(lambda: app.state.precheck_materials))
+    app.include_router(make_precheck_reviews_router(lambda: app.state.precheck_reviews))
     app.include_router(rule_studio.make_router(lambda: app.state.rule_studio))
 
     @app.get("/api/runs")
