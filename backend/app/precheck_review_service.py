@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from app.precheck_domains import DEFAULT_DOMAIN, get_domain
 from app.precheck_engine import (
     PrecheckEngineError,
     build_draft,
@@ -46,27 +48,23 @@ class PrecheckReviewService:
         self.max_material_chars = max_material_chars
         self.retention_days = retention_days
         self._inflight: dict[str, dict] = {}
-        if extractor is None:
-            async def default_extractor(material):
-                return await extract_raw_facts(material, model=self.model, url=self.url,
-                                               options=self.options)
-            extractor = default_extractor
         self.extractor = extractor
 
     async def review(self, material_id: str, rule_set_id: str, version: str,
                      event: str, applicant: str) -> dict:
-        if event not in {"campus", "community", "lecture"}:
-            raise PrecheckReviewError(422, "invalid_input", "未知活动类型")
-        if applicant not in {"student", "staff"}:
-            raise PrecheckReviewError(422, "invalid_input", "未知报名人类型")
         try:
             material = self.materials.get_material(material_id)
         except PrecheckMaterialError as exc:
             raise PrecheckReviewError(exc.status, exc.code, exc.message) from exc
         try:
-            self.rule_sets.get_version(rule_set_id, version)
+            rule_record = self.rule_sets.get_version(rule_set_id, version)
         except PrecheckRuleSetError as exc:
             raise PrecheckReviewError(exc.status, exc.code, exc.message, exc.detail) from exc
+        pack = get_domain(rule_record["rule_set"].get("domain", DEFAULT_DOMAIN))
+        if event not in pack.material_events:
+            raise PrecheckReviewError(422, "invalid_input", "未知的材料事件或场景类型")
+        if applicant not in pack.material_scopes:
+            raise PrecheckReviewError(422, "invalid_input", "未知的人群类型")
         if material["total_chars"] > self.max_material_chars:
             raise PrecheckReviewError(
                 422, "material_too_long",
@@ -151,6 +149,7 @@ class PrecheckReviewService:
                     "error": "rule_missing",
                 }
                 return self._finish_failed(payload, "rule_missing", exc.message)
+            pack = get_domain(rule_set.get("domain", DEFAULT_DOMAIN))
             if payload.get("steps", {}).get("lookup", {}).get("status") != "succeeded":
                 payload["steps"]["lookup"] = {
                     "status": "succeeded",
@@ -170,8 +169,24 @@ class PrecheckReviewService:
                     return self._cancelled_snapshot(review_id)
 
                 if name == "extract":
+                    async def run_extractor():
+                        if self.extractor is None:
+                            return await extract_raw_facts(
+                                material, model=self.model, url=self.url,
+                                options=self.options, pack=pack,
+                            )
+                        try:
+                            params = [
+                                p for p in inspect.signature(self.extractor).parameters.values()
+                                if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.VAR_POSITIONAL)
+                            ]
+                        except (TypeError, ValueError):
+                            params = []
+                        if len(params) >= 2:
+                            return await self.extractor(material, pack)
+                        return await self.extractor(material)
                     try:
-                        raw = await asyncio.wait_for(self.extractor(material), self.extract_timeout)
+                        raw = await asyncio.wait_for(run_extractor(), self.extract_timeout)
                     except asyncio.CancelledError:
                         raise
                     except (asyncio.TimeoutError, TimeoutError):
@@ -182,7 +197,7 @@ class PrecheckReviewService:
                         return self._finish_failed(payload, "model_error", "本地模型事实抽取失败，未生成草稿")
                     payload["raw_model_output"] = (raw or "")[:MAX_RAW_OUTPUT_CHARS]
                     try:
-                        facts = parse_fact_output(raw or "", material)
+                        facts = parse_fact_output(raw or "", material, pack)
                     except PrecheckEngineError as exc:
                         step.update(status="failed", error=exc.code)
                         return self._finish_failed(

@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.precheck_domains import DEFAULT_DOMAIN, list_domains
 from app.precheck_rule_authoring_service import PrecheckRuleAuthoringService, RuleAuthoringError
 
 
@@ -17,6 +18,7 @@ class Strict(BaseModel):
 
 class MessageInput(Strict):
     message: str = Field(min_length=1, max_length=8000)
+    domain: str = Field(default=DEFAULT_DOMAIN, min_length=1, max_length=64)
 
 
 class SourceInput(Strict):
@@ -43,10 +45,14 @@ def make_router(get_service: Callable[[], PrecheckRuleAuthoringService]) -> APIR
             body["detail"] = exc.detail
         return JSONResponse(body, status_code=exc.status, headers={"Cache-Control": "no-store"})
 
+    @router.get("/domains")
+    def domains():
+        return {"domains": list_domains()}
+
     @router.post("/sessions", status_code=201)
     async def create(data: MessageInput):
         try:
-            return await get_service().create(data.message)
+            return await get_service().create(data.message, data.domain)
         except RuleAuthoringError as exc:
             return fail(exc)
 

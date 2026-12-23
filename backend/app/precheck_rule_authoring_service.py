@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.precheck_contract import ContractError, check_rule_set
+from app.precheck_domains import DEFAULT_DOMAIN, get_domain
 from app.precheck_rule_authoring import (
     MAX_SOURCE_CHARS,
     converse,
@@ -76,7 +77,9 @@ class PrecheckRuleAuthoringService:
                 for row in publications
             )
         )
+        pack = get_domain(session.get("domain", DEFAULT_DOMAIN))
         session.update({
+            "domain_config": pack.as_dict(),
             "latest_revision": latest["revision"] if latest else None,
             "latest_draft_sha": latest_draft_sha,
             "latest_ok": bool(latest and latest["ok"]),
@@ -90,13 +93,15 @@ class PrecheckRuleAuthoringService:
 
     async def _reply(self, key: str) -> None:
         session = self.repo.session(key)
+        pack = get_domain(session.get("domain", DEFAULT_DOMAIN)) if session else None
         history = [
             {"role": row["role"], "content": row["content"]}
             for row in (session["messages"] if session else [])
         ]
         try:
             content = await asyncio.wait_for(
-                self.responder(history, model=self.model, url=self.url, options=self.options),
+                self.responder(history, model=self.model, url=self.url,
+                               options=self.options, pack=pack),
                 timeout=self.timeout,
             )
             if not isinstance(content, str) or not content.strip():
@@ -109,13 +114,17 @@ class PrecheckRuleAuthoringService:
             return
         self.repo.add_message(key, "assistant", content.strip())
 
-    async def create(self, message: str) -> dict:
+    async def create(self, message: str, domain: str = DEFAULT_DOMAIN) -> dict:
+        try:
+            pack = get_domain(domain)
+        except ValueError as exc:
+            raise RuleAuthoringError(422, "invalid_domain", "不支持的材料领域") from exc
         source = _require_text(message, "需求描述").strip()
         key = str(uuid4())
         rule_set_id = f"RS-AUTH-{uuid4().hex[:8].upper()}"
         first_line = next((line.strip() for line in source.splitlines() if line.strip()), "待整理规则集")
         title = first_line[:60]
-        self.repo.create_session(key, rule_set_id, source, title, self.model)
+        self.repo.create_session(key, rule_set_id, pack.key, source, title, self.model)
         self.repo.add_message(key, "user", source)
         await self._reply(key)
         return self.view(key)
@@ -151,6 +160,7 @@ class PrecheckRuleAuthoringService:
         revision = (latest["revision"] if latest else 0) + 1
         version = self._next_version(session["rule_set_id"])
         self.repo.set_status(key, "drafting", error=None)
+        pack = get_domain(session.get("domain", DEFAULT_DOMAIN))
         try:
             outcome = await asyncio.wait_for(
                 self.extractor(
@@ -160,6 +170,7 @@ class PrecheckRuleAuthoringService:
                     model=self.model,
                     url=self.url,
                     options=self.options,
+                    pack=pack,
                 ),
                 timeout=self.timeout,
             )
@@ -235,7 +246,11 @@ class PrecheckRuleAuthoringService:
         if draft.get("source") != session["source"]:
             raise RuleAuthoringError(422, "invalid_draft", "不能修改需求原文",
                                      {"path": "rule_set.source", "message": "请先编辑需求原文并重新生成草稿"})
+        if draft.get("domain") not in (None, session["domain"]):
+            raise RuleAuthoringError(422, "invalid_draft", "不能修改材料领域",
+                                     {"path": "rule_set.domain", "message": "领域在创建任务时固定"})
         normalized = dict(draft)
+        normalized["domain"] = session["domain"]
         normalized["version"] = self._next_version(session["rule_set_id"])
         try:
             report = check_rule_set(normalized)
@@ -279,6 +294,8 @@ class PrecheckRuleAuthoringService:
         expected_version = self._next_version(session["rule_set_id"])
         rule_set = dict(latest["draft"])
         rule_set["version"] = expected_version
+        if rule_set.get("domain", session["domain"]) != session["domain"]:
+            raise RuleAuthoringError(409, "domain_mismatch", "草稿领域与任务领域不一致，请重新生成")
         try:
             check_rule_set(rule_set)
             record = self.rule_sets.import_rule_set(

@@ -8,22 +8,25 @@ import hashlib
 import json
 from typing import Any
 
+from app.precheck_domains import ACTIVITY_REGISTRATION, DEFAULT_DOMAIN, get_domain
+
 MAX_RULE_SOURCE_CHARS = 8000
 MAX_MATERIAL_FILE_CHARS = 48000
 MAX_ITEMS = 50
 MAX_FILES = 5
 MAX_JSON_BYTES = 512 * 1024
 
-FIELDS = {"申请人姓名", "联系人邮箱", "手机号", "年龄"}
-EVENTS = {"all", "campus", "community", "lecture"}
-SCOPES = {"all", "student", "staff"}
-RULE_KINDS = {"required", "optional", "format", "length", "range"}
+# Activity-registration aliases kept for older callers; new code resolves the
+# allowed values through the rule set's domain pack.
+FIELDS = set(ACTIVITY_REGISTRATION.fields)
+EVENTS = set(ACTIVITY_REGISTRATION.events)
+SCOPES = set(ACTIVITY_REGISTRATION.scopes)
+RULE_KINDS = set(ACTIVITY_REGISTRATION.kinds)
 FORMATS_BY_FIELD = {
-    "联系人邮箱": {"email"},
-    "手机号": {"phone_cn"},
+    field: set(formats) for field, formats in ACTIVITY_REGISTRATION.formats_by_field.items()
 }
 EXPECTED_STATUSES = {
-    "齐全", "缺项", "格式错误", "长度超限", "超出范围", "选填",
+    "齐全", "缺项", "格式错误", "长度超限", "超出范围", "计算错误", "选填",
     "依据不全", "无依据", "规则冲突", "待确认",
 }
 
@@ -115,7 +118,7 @@ def _number(value: Any, path: str) -> int | float:
     return value
 
 
-def _constraint(rule: dict, path: str) -> None:
+def _constraint(rule: dict, path: str, pack) -> None:
     kind, field, value = rule["kind"], rule["field"], rule["constraint"]
     if kind in {"required", "optional"}:
         _require(value is None, "invalid_constraint", path + ".constraint",
@@ -126,7 +129,7 @@ def _constraint(rule: dict, path: str) -> None:
     if kind == "format":
         _object(value, {"format"}, path + ".constraint")
         fmt = _text(value["format"], path + ".constraint.format", 32)
-        allowed = FORMATS_BY_FIELD.get(field, set())
+        allowed = set(pack.formats_by_field.get(field, ()))
         _require(fmt in allowed, "invalid_constraint", path + ".constraint.format",
                  f"{field} 不支持该格式约束")
     elif kind == "length":
@@ -141,14 +144,40 @@ def _constraint(rule: dict, path: str) -> None:
         high = _number(value["max"], path + ".constraint.max")
         _require(high > low, "invalid_constraint", path + ".constraint",
                  "范围约束要求 min < max")
+    elif kind == "formula":
+        _object(value, {"left", "operator", "right", "tolerance"}, path + ".constraint")
+        left = _text(value["left"], path + ".constraint.left", 64)
+        operator = _text(value["operator"], path + ".constraint.operator", 32)
+        rights = _ids(value["right"], path + ".constraint.right", len(pack.fields), nonempty=True)
+        tolerance = _number(value["tolerance"], path + ".constraint.tolerance")
+        _require(operator == "sum", "unsupported_value", path + ".constraint.operator",
+                 "公式只支持 sum")
+        _require(left in pack.fields and all(item in pack.fields for item in rights),
+                 "unsupported_value", path + ".constraint", "公式引用了当前领域不支持的字段")
+        _require(left == field, "invalid_constraint", path + ".constraint",
+                 "公式规则的 field 必须等于 left")
+        _require(left not in rights, "invalid_constraint", path + ".constraint",
+                 "公式左右字段不能重复")
+        _require(left in pack.numeric_fields and all(item in pack.numeric_fields for item in rights),
+                 "invalid_constraint", path + ".constraint", "公式字段必须是数值字段")
+        _require(0 <= tolerance <= 1_000_000, "invalid_constraint", path + ".constraint.tolerance",
+                 "容差必须为非负数")
     else:
         raise ContractError("unsupported_value", path + ".kind", "不支持此规则类型")
 
 
 def check_rule_set(rule_set: Any) -> dict:
     """Validate a rule set, its source references and paragraph coverage."""
-    _object(rule_set, {"id", "version", "title", "source", "rules", "issues", "coverage"},
-            "rule_set")
+    if type(rule_set) is not dict:
+        raise ContractError("invalid_type", "rule_set", "必须为对象")
+    required_keys = {"id", "version", "title", "source", "rules", "issues", "coverage"}
+    _require(set(rule_set) in (required_keys, required_keys | {"domain"}),
+             "invalid_keys", "rule_set", "字段缺失或包含未定义字段")
+    domain_key = rule_set.get("domain", DEFAULT_DOMAIN)
+    try:
+        pack = get_domain(domain_key)
+    except ValueError as exc:
+        raise ContractError("unsupported_value", "rule_set.domain", "不支持的材料领域") from exc
     _text(rule_set["id"], "rule_set.id", 64)
     _text(rule_set["version"], "rule_set.version", 32)
     _text(rule_set["title"], "rule_set.title", 200)
@@ -173,15 +202,15 @@ def check_rule_set(rule_set: Any) -> dict:
             objects[key], evidence[key] = item, set(refs)
             (rule_ids if kind == "rules" else issue_ids).add(key)
             if kind == "rules":
-                _require(_text(item["field"], path + ".field", 64) in FIELDS,
+                _require(_text(item["field"], path + ".field", 64) in pack.fields,
                          "unsupported_value", path + ".field", "不支持此字段")
-                _require(_text(item["event"], path + ".event", 64) in EVENTS,
+                _require(_text(item["event"], path + ".event", 64) in pack.events,
                          "unsupported_value", path + ".event", "不支持此活动范围")
-                _require(_text(item["scope"], path + ".scope", 64) in SCOPES,
+                _require(_text(item["scope"], path + ".scope", 64) in pack.scopes,
                          "unsupported_value", path + ".scope", "不支持此人群范围")
-                _require(_text(item["kind"], path + ".kind", 64) in RULE_KINDS,
+                _require(_text(item["kind"], path + ".kind", 64) in pack.kinds,
                          "unsupported_value", path + ".kind", "不支持此规则类型")
-                _constraint(item, path)
+                _constraint(item, path, pack)
                 if item["exception_of"] is not None:
                     _text(item["exception_of"], path + ".exception_of", 64)
             else:
@@ -242,7 +271,8 @@ def check_rule_set(rule_set: Any) -> dict:
 
     return {"snapshot_sha256": _digest(rule_set), "paragraphs": len(rows),
             "rules": len(rules), "issues": len(issues), "contract_valid": True,
-            "semantic_review": "not_performed", "confirmed": False, "executed": False}
+            "domain": pack.key, "semantic_review": "not_performed",
+            "confirmed": False, "executed": False}
 
 
 def _file_lines(files: Any) -> dict[str, dict]:
@@ -263,15 +293,16 @@ def check_material_case(material: Any, rule_set: dict) -> dict:
     """Validate a material case and its fact evidence positions against a rule set."""
     _object(material, {"id", "rule_set_id", "rule_set_version", "event", "applicant",
                        "files", "facts", "expected"}, "material")
+    pack = get_domain(rule_set.get("domain", DEFAULT_DOMAIN))
     _text(material["id"], "material.id", 64)
     _require(material["rule_set_id"] == rule_set["id"], "unknown_rule_set",
              "material.rule_set_id", "规则集编号不匹配")
     _require(material["rule_set_version"] == rule_set["version"], "unknown_rule_set",
              "material.rule_set_version", "规则集版本不匹配")
-    _require(_text(material["event"], "material.event", 64) in EVENTS - {"all"},
-             "unsupported_value", "material.event", "不支持此活动")
-    _require(_text(material["applicant"], "material.applicant", 64) in {"student", "staff"},
-             "unsupported_value", "material.applicant", "不支持此报名人类型")
+    _require(_text(material["event"], "material.event", 64) in pack.material_events,
+             "unsupported_value", "material.event", "不支持此活动范围")
+    _require(_text(material["applicant"], "material.applicant", 64) in pack.material_scopes,
+             "unsupported_value", "material.applicant", "不支持此人群范围")
     files = _file_lines(material["files"])
     facts = _list(material["facts"], "material.facts", MAX_ITEMS)
     seen_fields = set()
@@ -279,7 +310,7 @@ def check_material_case(material: Any, rule_set: dict) -> dict:
         path = f"material.facts[{i}]"
         _object(fact, {"field", "present", "value", "evidence"}, path)
         field = _text(fact["field"], path + ".field", 64)
-        _require(field in FIELDS, "unsupported_value", path + ".field", "不支持此字段")
+        _require(field in pack.fields, "unsupported_value", path + ".field", "不支持此字段")
         _require(field not in seen_fields, "duplicate_id", path + ".field", "字段事实重复")
         seen_fields.add(field)
         present = fact["present"]
@@ -315,7 +346,7 @@ def check_material_case(material: Any, rule_set: dict) -> dict:
         path = f"material.expected.fields[{i}]"
         _object(row, {"field", "statuses", "rule_ids"}, path)
         field = _text(row["field"], path + ".field", 64)
-        _require(field in FIELDS and field not in seen_expected, "invalid_expected", path + ".field",
+        _require(field in pack.fields and field not in seen_expected, "invalid_expected", path + ".field",
                  "检查字段未知或重复")
         seen_expected.add(field)
         statuses = _ids(row["statuses"], path + ".statuses", 8, nonempty=True)

@@ -1,0 +1,295 @@
+{
+  "id": "RS-INVOICE-V1",
+  "version": "1.0.0",
+  "domain": "invoice",
+  "title": "增值税发票基础预审规则集（公开合成样例）",
+  "source": "本规则集用于增值税发票基础预审（公开合成样例）。\n发票号码必须填写。\n发票号码须为 8 至 20 位数字。\n开票日期必须填写。\n开票日期须为 YYYY-MM-DD 格式的有效日期。\n购买方名称和销售方名称均必须填写。\n金额、税额和税率必须填写。\n金额和税额按 0 至 100000000 元范围校验，税率在 0 至 100 之间。\n价税合计必须填写，且应等于金额与税额之和，容差 0.01。\n发票校验码、二维码和图片真伪校验暂不支持。",
+  "rules": [
+    {
+      "id": "R1",
+      "field": "发票号码",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P2"
+      ]
+    },
+    {
+      "id": "R2",
+      "field": "发票号码",
+      "event": "all",
+      "scope": "all",
+      "kind": "format",
+      "constraint": {
+        "format": "invoice_no"
+      },
+      "exception_of": null,
+      "evidence": [
+        "P3"
+      ]
+    },
+    {
+      "id": "R3",
+      "field": "开票日期",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P4"
+      ]
+    },
+    {
+      "id": "R4",
+      "field": "开票日期",
+      "event": "all",
+      "scope": "all",
+      "kind": "format",
+      "constraint": {
+        "format": "date_iso"
+      },
+      "exception_of": null,
+      "evidence": [
+        "P5"
+      ]
+    },
+    {
+      "id": "R5",
+      "field": "购买方名称",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P6"
+      ]
+    },
+    {
+      "id": "R6",
+      "field": "销售方名称",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P6"
+      ]
+    },
+    {
+      "id": "R7",
+      "field": "金额",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P7"
+      ]
+    },
+    {
+      "id": "R8",
+      "field": "税额",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P7"
+      ]
+    },
+    {
+      "id": "R9",
+      "field": "税率",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P7"
+      ]
+    },
+    {
+      "id": "R10",
+      "field": "金额",
+      "event": "all",
+      "scope": "all",
+      "kind": "range",
+      "constraint": {
+        "min": 0,
+        "max": 100000000
+      },
+      "exception_of": null,
+      "evidence": [
+        "P8"
+      ]
+    },
+    {
+      "id": "R11",
+      "field": "税额",
+      "event": "all",
+      "scope": "all",
+      "kind": "range",
+      "constraint": {
+        "min": 0,
+        "max": 100000000
+      },
+      "exception_of": null,
+      "evidence": [
+        "P8"
+      ]
+    },
+    {
+      "id": "R12",
+      "field": "税率",
+      "event": "all",
+      "scope": "all",
+      "kind": "range",
+      "constraint": {
+        "min": 0,
+        "max": 100
+      },
+      "exception_of": null,
+      "evidence": [
+        "P8"
+      ]
+    },
+    {
+      "id": "R13",
+      "field": "价税合计",
+      "event": "all",
+      "scope": "all",
+      "kind": "required",
+      "constraint": null,
+      "exception_of": null,
+      "evidence": [
+        "P9"
+      ]
+    },
+    {
+      "id": "R14",
+      "field": "价税合计",
+      "event": "all",
+      "scope": "all",
+      "kind": "formula",
+      "constraint": {
+        "left": "价税合计",
+        "operator": "sum",
+        "right": [
+          "金额",
+          "税额"
+        ],
+        "tolerance": 0.01
+      },
+      "exception_of": null,
+      "evidence": [
+        "P9"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "Q1",
+      "kind": "unsupported",
+      "question": "保留发票校验码、二维码与图片真伪校验；当前仅支持文本字段与公式预检。",
+      "evidence": [
+        "P10"
+      ],
+      "related_rules": []
+    }
+  ],
+  "coverage": [
+    {
+      "paragraph_id": "P1",
+      "kind": "background",
+      "target_ids": [],
+      "reason": "说明规则集用途"
+    },
+    {
+      "paragraph_id": "P2",
+      "kind": "rule",
+      "target_ids": [
+        "R1"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P3",
+      "kind": "rule",
+      "target_ids": [
+        "R2"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P4",
+      "kind": "rule",
+      "target_ids": [
+        "R3"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P5",
+      "kind": "rule",
+      "target_ids": [
+        "R4"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P6",
+      "kind": "rule",
+      "target_ids": [
+        "R5",
+        "R6"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P7",
+      "kind": "rule",
+      "target_ids": [
+        "R7",
+        "R8",
+        "R9"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P8",
+      "kind": "rule",
+      "target_ids": [
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P9",
+      "kind": "rule",
+      "target_ids": [
+        "R13",
+        "R14"
+      ],
+      "reason": ""
+    },
+    {
+      "paragraph_id": "P10",
+      "kind": "issue",
+      "target_ids": [
+        "Q1"
+      ],
+      "reason": ""
+    }
+  ]
+}

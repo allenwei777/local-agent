@@ -20,7 +20,7 @@ features. The application is not a multi-tenant service or a security sandbox.
   bounded model/tool/observation loop and source labeling; optional diagnostics
   (`check_port`/`system_info`) require per-task opt-in.
 - `jobs.py`: lifespan-owned worker, model-lock scheduling and task lifecycle.
-- `precheck_contract.py`, `precheck_rule_service.py`, `precheck_material_service.py`,
+- `precheck_domains.py` defines material domain packs (activity registration, invoice) for fields, events, scopes, rule kinds and formats; `precheck_contract.py`, `precheck_rule_service.py`, `precheck_material_service.py`,
   `precheck_engine.py`, `precheck_review_service.py`: Aim 3 versioned rule sets, material
   extraction, deterministic evaluation and dual-evidence review tasks.
 - `precheck_rule_authoring*.py`: conversational rule authoring under material precheck;

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Checkbox, Descriptions, Input, InputNumber, Select, Spin, Table, Tag } from "antd";
-import type { RuleSetVersion } from "./PrecheckReviewWorkspace";
+import type { DomainConfig, RuleSetVersion } from "./PrecheckReviewWorkspace";
 import "./rule-authoring.css";
 
-type Constraint = { format?: string; min?: number; max?: number } | null;
+type Constraint = {
+  format?: string; min?: number; max?: number;
+  left?: string; operator?: string; right?: string[]; tolerance?: number;
+} | null;
 type Rule = {
   id: string;
   field: string;
@@ -49,6 +52,8 @@ type Publication = {
 type Session = {
   id: string;
   rule_set_id: string;
+  domain: string;
+  domain_config: DomainConfig;
   source: string;
   title: string;
   status: string;
@@ -77,11 +82,20 @@ type SessionSummary = {
 };
 
 const STORAGE_KEY = "local-agent.precheck-rule-authoring.v1";
-const FIELDS = ["申请人姓名", "联系人邮箱", "手机号", "年龄"];
-const FIELD_LABELS: Record<string, string> = { "申请人姓名": "申请人姓名", "联系人邮箱": "联系人邮箱", "手机号": "手机号", "年龄": "年龄" };
-const EVENT_LABELS: Record<string, string> = { all: "全部活动", campus: "校园交流会", community: "社区志愿活动", lecture: "公开讲座" };
-const SCOPE_LABELS: Record<string, string> = { all: "所有人", student: "学生", staff: "工作人员" };
-const KIND_LABELS: Record<string, string> = { required: "必填", optional: "选填", format: "格式", length: "长度", range: "范围" };
+const ACTIVITY_DOMAIN: DomainConfig = {
+  key: "activity_registration", label: "活动报名材料",
+  fields: ["申请人姓名", "联系人邮箱", "手机号", "年龄"],
+  field_labels: { "申请人姓名": "申请人姓名", "联系人邮箱": "联系人邮箱", "手机号": "手机号", "年龄": "年龄" },
+  events: { all: "全部活动", campus: "校园交流会", community: "社区志愿活动", lecture: "公开讲座" },
+  material_events: ["campus", "community", "lecture"],
+  scopes: { all: "所有人", student: "学生", staff: "工作人员" },
+  material_scopes: ["student", "staff"],
+  kinds: ["required", "optional", "format", "length", "range"],
+  kind_labels: { required: "必填", optional: "选填", format: "格式", length: "长度", range: "范围" },
+  formats_by_field: { "联系人邮箱": ["email"], "手机号": ["phone_cn"] },
+  format_labels: { email: "邮箱格式", phone_cn: "中国大陆手机号" },
+  numeric_fields: ["年龄"],
+};
 const ISSUE_LABELS: Record<string, string> = { ambiguity: "歧义", conflict: "冲突", unsupported: "暂不支持" };
 const COVERAGE_LABELS: Record<string, string> = { rule: "规则", issue: "问题", mixed: "规则与问题", background: "背景", excluded: "排除" };
 const STATUS_LABELS: Record<string, string> = {
@@ -130,11 +144,17 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function defaultConstraint(kind: string, field: string): Constraint {
+export function defaultConstraint(kind: string, field: string,
+  formatsByField?: Record<string, string[]>): Constraint {
   if (kind === "required" || kind === "optional") return null;
-  if (kind === "format") return { format: field === "手机号" ? "phone_cn" : "email" };
+  if (kind === "format") {
+    const formats = formatsByField?.[field];
+    const fallback = field === "手机号" ? "phone_cn" : field === "开票日期" ? "date_iso" : field === "发票号码" ? "invoice_no" : "email";
+    return { format: formats?.[0] || fallback };
+  }
   if (kind === "length") return { min: 1, max: 100 };
   if (kind === "range") return { min: 16, max: 120 };
+  if (kind === "formula") return { left: field, operator: "sum", right: [], tolerance: 0.01 };
   return null;
 }
 
@@ -189,6 +209,8 @@ export default function RuleAuthoringWorkspace({ onGoReview }: { onGoReview?: ()
   const [session, setSession] = useState<Session | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [ruleSets, setRuleSets] = useState<RuleSetVersion[]>([]);
+  const [domains, setDomains] = useState<DomainConfig[]>([ACTIVITY_DOMAIN]);
+  const [newDomain, setNewDomain] = useState("activity_registration");
   const [newMessage, setNewMessage] = useState("");
   const [message, setMessage] = useState("");
   const [sourceText, setSourceText] = useState("");
@@ -250,10 +272,17 @@ export default function RuleAuthoringWorkspace({ onGoReview }: { onGoReview?: ()
     } catch { /* list is supplementary */ }
   }
 
+  async function loadDomains() {
+    try {
+      const data = await requestJson<{ domains?: DomainConfig[] }>("/api/precheck/rule-authoring/domains");
+      if (data.domains?.length) setDomains(data.domains);
+    } catch { /* activity fallback remains available */ }
+  }
+
   useEffect(() => {
     void (async () => {
       try {
-        await Promise.all([loadSessions(), loadRuleSets()]);
+        await Promise.all([loadSessions(), loadRuleSets(), loadDomains()]);
       } catch (err) {
         setError((err as Error).message);
       }
@@ -428,13 +457,25 @@ export default function RuleAuthoringWorkspace({ onGoReview }: { onGoReview?: ()
           <h2>用自然语言生成材料预审规则集</h2>
           <p className="ra-note">先描述活动、检查字段、必填或选填、格式/长度/范围、例外和暂不支持的要求。AI 只出草稿，你核对业务含义后再确认发布；材料预审只使用已发布的冻结版本。</p>
         </div>
+        <label className="ra-domain-pick">
+          <span>材料类型</span>
+          <Select
+            aria-label="材料类型"
+            value={newDomain}
+            onChange={setNewDomain}
+            options={(domains.length ? domains : [ACTIVITY_DOMAIN]).map(row => ({ value: row.key, label: row.label }))}
+          />
+          <small className="ra-note">当前领域决定规则可用的字段、场景、人群和规则类型。</small>
+        </label>
         <Input.TextArea
           rows={7}
           maxLength={8000}
           value={newMessage}
           onChange={event => setNewMessage(event.target.value)}
           aria-label="需求描述"
-          placeholder={"例如：校园交流会报名材料预审，要检查申请人姓名、联系人邮箱、手机号；学生必填邮箱，工作人员邮箱选填；姓名 2–30 字，邮箱格式且不超过 100 字，手机号 11 位中国大陆号码；社区志愿活动年龄 16–120 岁；证件照分辨率检查暂不支持。"}
+          placeholder={newDomain === "invoice"
+            ? "例如：增值税发票基础预检，要检查发票号码、开票日期、购买方名称、销售方名称、金额、税额、税率、价税合计；发票号码为 8–20 位数字，开票日期为 YYYY-MM-DD，金额/税额/税率在合理范围内，价税合计等于金额与税额之和（容差 0.01）；二维码和图片真伪校验暂不支持。"
+            : "例如：校园交流会报名材料预审，要检查申请人姓名、联系人邮箱、手机号；学生必填邮箱，工作人员邮箱选填；姓名 2–30 字，邮箱格式且不超过 100 字，手机号 11 位中国大陆号码；社区志愿活动年龄 16–120 岁；证件照分辨率检查暂不支持。"}
         />
         <div className="ra-actions">
           <Button type="primary" loading={busy === "创建规则任务"} disabled={!!busy || !newMessage.trim()} onClick={() => void createSession()}>开始对话</Button>
@@ -457,11 +498,13 @@ export default function RuleAuthoringWorkspace({ onGoReview }: { onGoReview?: ()
   }
 
   const lastPublication = session.latest_publication;
+  const domainConfig = session.domain_config || domains.find(row => row.key === session.domain) || ACTIVITY_DOMAIN;
   const busyAny = !!busy;
   return <section className="rule-authoring" aria-label="规则管理">
     <div className="ra-toolbar">
       <div className="ra-toolbar-left">
         <Tag color={statusColor(session.status)}>{STATUS_LABELS[session.status] || session.status}</Tag>
+        <Tag>{domainConfig.label}</Tag>
         <span className="ra-board-id">{session.rule_set_id}</span>
         <span className="ra-note">AI 只生成草稿；未人工确认发布前，材料预审不会读取。</span>
       </div>
@@ -571,39 +614,46 @@ export default function RuleAuthoringWorkspace({ onGoReview }: { onGoReview?: ()
                 render: (_, rule, index) => <Select size="small" variant="borderless" value={rule.field} style={{ width: 96 }}
                   popupMatchSelectWidth={false} aria-label={`${rule.id} 字段`}
                   onChange={value => patchRule(index, { field: value })}
-                  options={FIELDS.map(field => ({ value: field, label: FIELD_LABELS[field] }))} />,
+                  options={domainConfig.fields.map(field => ({ value: field, label: domainConfig.field_labels[field] || field }))} />,
               },
               {
                 title: "活动", width: 112,
                 render: (_, rule, index) => <Select size="small" variant="borderless" value={rule.event} style={{ width: 104 }}
                   popupMatchSelectWidth={false} aria-label={`${rule.id} 活动`}
                   onChange={value => patchRule(index, { event: value })}
-                  options={Object.entries(EVENT_LABELS).map(([value, label]) => ({ value, label }))} />,
+                  options={Object.entries(domainConfig.events).map(([value, label]) => ({ value, label }))} />,
               },
               {
                 title: "人群", width: 88,
                 render: (_, rule, index) => <Select size="small" variant="borderless" value={rule.scope} style={{ width: 80 }}
                   popupMatchSelectWidth={false} aria-label={`${rule.id} 人群`}
                   onChange={value => patchRule(index, { scope: value })}
-                  options={Object.entries(SCOPE_LABELS).map(([value, label]) => ({ value, label }))} />,
+                  options={Object.entries(domainConfig.scopes).map(([value, label]) => ({ value, label }))} />,
               },
               {
                 title: "类型", width: 82,
                 render: (_, rule, index) => <Select size="small" variant="borderless" value={rule.kind} style={{ width: 76 }}
                   popupMatchSelectWidth={false} aria-label={`${rule.id} 类型`}
-                  onChange={value => patchRule(index, { kind: value, constraint: defaultConstraint(value, rule.field) })}
-                  options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} />,
+                  onChange={value => patchRule(index, { kind: value, constraint: defaultConstraint(value, rule.field, domainConfig.formats_by_field) })}
+                  options={domainConfig.kinds.map(value => ({ value, label: domainConfig.kind_labels[value] || value }))} />,
               },
               {
                 title: "约束", width: 160,
                 render: (_, rule, index) => {
                   if (rule.kind === "required" || rule.kind === "optional") return <span className="ra-muted">—</span>;
                   if (rule.kind === "format") {
-                    const options = rule.field === "联系人邮箱" ? [{ value: "email", label: "邮箱格式" }]
-                      : rule.field === "手机号" ? [{ value: "phone_cn", label: "手机号格式" }] : [];
-                    return <Select size="small" variant="borderless" value={rule.constraint?.format} style={{ width: 130 }}
+                    const options = (domainConfig.formats_by_field[rule.field] || []).map(value => ({
+                      value, label: domainConfig.format_labels[value] || value,
+                    }));
+                    return <Select size="small" variant="borderless" value={rule.constraint?.format} style={{ width: 146 }}
                       placeholder="无可用格式" aria-label={`${rule.id} 格式`}
                       options={options} onChange={value => patchConstraint(index, { format: value })} />;
+                  }
+                  if (rule.kind === "formula") {
+                    const right = rule.constraint?.right?.join(" + ") || "未设置";
+                    return <span className="ra-formula-readonly" title="公式可在 JSON 中修改">
+                      {rule.constraint?.left || rule.field} = {right} ±{rule.constraint?.tolerance ?? 0}
+                    </span>;
                   }
                   return <div className="ra-constraint-pair">
                     <InputNumber size="small" min={0} value={rule.constraint?.min ?? 0} aria-label={`${rule.id} 最小值`}

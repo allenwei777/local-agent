@@ -16,6 +16,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS precheck_rule_authoring_sessions (
   id TEXT PRIMARY KEY,
   rule_set_id TEXT NOT NULL UNIQUE,
+  domain TEXT NOT NULL DEFAULT 'activity_registration',
   source TEXT NOT NULL,
   title TEXT NOT NULL,
   status TEXT NOT NULL,
@@ -71,6 +72,14 @@ class RuleAuthoringRepository:
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         conn.executescript(SCHEMA)
+        columns = {row[1] for row in conn.execute(
+            "PRAGMA table_info(precheck_rule_authoring_sessions)"
+        )}
+        if "domain" not in columns:
+            conn.execute(
+                "ALTER TABLE precheck_rule_authoring_sessions "
+                "ADD COLUMN domain TEXT NOT NULL DEFAULT 'activity_registration'"
+            )
         conn.commit()
         return conn
 
@@ -83,13 +92,15 @@ class RuleAuthoringRepository:
             )
             return cursor.rowcount
 
-    def create_session(self, key: str, rule_set_id: str, source: str, title: str, model: str) -> None:
+    def create_session(self, key: str, rule_set_id: str, domain: str, source: str,
+                       title: str, model: str) -> None:
         now = _now()
         with closing(self.connect()) as conn, conn:
             conn.execute(
                 "INSERT INTO precheck_rule_authoring_sessions "
-                "VALUES (?,?,?,?,?,?,NULL,?,?)",
-                (key, rule_set_id, source, title, "chatting", model, now, now),
+                "(id, rule_set_id, domain, source, title, status, model, error, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,NULL,?,?)",
+                (key, rule_set_id, domain, source, title, "chatting", model, now, now),
             )
 
     def set_status(self, key: str, status: str, error: str | None = None) -> None:

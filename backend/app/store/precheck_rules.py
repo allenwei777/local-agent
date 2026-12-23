@@ -8,6 +8,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.precheck_domains import DEFAULT_DOMAIN
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS precheck_rule_sets (
   id TEXT NOT NULL,
@@ -110,12 +112,14 @@ class PrecheckRuleSetRepository:
             ).fetchone()
         if row is None:
             return None
+        rule_set = json.loads(row["payload"])
         return {
             "rule_set_id": row["id"],
             "version": row["version"],
+            "domain": rule_set.get("domain", DEFAULT_DOMAIN),
             "title": row["title"],
             "source": row["source"],
-            "rule_set": json.loads(row["payload"]),
+            "rule_set": rule_set,
             "snapshot_sha256": row["snapshot_sha256"],
             "created_at": row["created_at"],
             "active": row["active_version"] == row["version"],
@@ -124,7 +128,7 @@ class PrecheckRuleSetRepository:
     def list_versions(self, rule_set_id: str | None = None) -> list[dict]:
         with closing(self.connect()) as conn:
             sql = (
-                "SELECT s.id, s.version, s.title, s.snapshot_sha256, s.created_at, "
+                "SELECT s.id, s.version, s.title, s.payload, s.snapshot_sha256, s.created_at, "
                 "a.version AS active_version FROM precheck_rule_sets s "
                 "LEFT JOIN precheck_rule_set_active a ON a.id=s.id "
             )
@@ -134,17 +138,19 @@ class PrecheckRuleSetRepository:
                 params = (rule_set_id,)
             sql += "ORDER BY s.id, s.rowid"
             rows = conn.execute(sql, params).fetchall()
-        return [
-            {
+        result = []
+        for row in rows:
+            payload = json.loads(row["payload"])
+            result.append({
                 "rule_set_id": row["id"],
                 "version": row["version"],
+                "domain": payload.get("domain", DEFAULT_DOMAIN),
                 "title": row["title"],
                 "snapshot_sha256": row["snapshot_sha256"],
                 "created_at": row["created_at"],
                 "active": row["active_version"] == row["version"],
-            }
-            for row in rows
-        ]
+            })
+        return result
 
     def active_version(self, rule_set_id: str) -> str | None:
         with closing(self.connect()) as conn:

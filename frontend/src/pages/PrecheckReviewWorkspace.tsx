@@ -2,8 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { Alert, Button, Checkbox, Input, Progress, Select, Steps, Table, Tag, Typography } from "antd";
 
+export type DomainConfig = {
+  key: string;
+  label: string;
+  fields: string[];
+  field_labels: Record<string, string>;
+  events: Record<string, string>;
+  material_events: string[];
+  scopes: Record<string, string>;
+  material_scopes: string[];
+  kinds: string[];
+  kind_labels: Record<string, string>;
+  formats_by_field: Record<string, string[]>;
+  format_labels: Record<string, string>;
+  numeric_fields: string[];
+};
 export type RuleSetVersion = {
-  rule_set_id: string; version: string; title: string; snapshot_sha256: string; created_at: string; active: boolean;
+  rule_set_id: string; version: string; domain?: string; title: string; snapshot_sha256: string; created_at: string; active: boolean;
 };
 export type MaterialBlock = {
   block_id: string; file_id: string; start_line: number; end_line: number; text: string; page?: number;
@@ -136,7 +151,7 @@ export function MaterialLimitBanner({ totalChars, maxChars }: { totalChars: numb
 
 function StatusTag({ status }: { status: string }) {
   const color = status === "齐全" ? "green" : status === "选填" ? "blue"
-    : status === "缺项" || status === "格式错误" || status === "长度超限" || status === "超出范围" ? "orange"
+    : status === "缺项" || status === "格式错误" || status === "长度超限" || status === "超出范围" || status === "计算错误" ? "orange"
       : status === "依据不全" || status === "无依据" || status === "规则冲突" || status === "待确认" ? "red" : "default";
   return <Tag color={color}>{status}</Tag>;
 }
@@ -208,6 +223,7 @@ export function MaterialPreview({
 
 export function DraftReviewPanel({
   review, material, reviewedDraft, confirmBusy, selectedRule, selectedCitation,
+  eventLabel, applicantLabel,
   onReviewedChange, onConfirm, onSelectRule, onSelectCitation,
 }: {
   review: Review;
@@ -216,6 +232,8 @@ export function DraftReviewPanel({
   confirmBusy: boolean;
   selectedRule: string | null;
   selectedCitation: Citation | null;
+  eventLabel?: string;
+  applicantLabel?: string;
   onReviewedChange: (checked: boolean) => void;
   onConfirm: () => void;
   onSelectRule: (ruleId: string) => void;
@@ -229,7 +247,7 @@ export function DraftReviewPanel({
     <header className="precheck-review-title">
       <div>
         <h2>{review.status === "completed" ? "已确认的草稿" : "双证据草稿核对"}</h2>
-        <p>{EVENTS[review.event] || review.event} · {APPLICANTS[review.applicant] || review.applicant} · 规则集 {review.rule_set_id}@{review.rule_set_version}</p>
+        <p>{eventLabel || EVENTS[review.event] || review.event} · {applicantLabel || APPLICANTS[review.applicant] || review.applicant} · 规则集 {review.rule_set_id}@{review.rule_set_version}</p>
       </div>
       <StepStatusTag status={review.status} />
     </header>
@@ -313,6 +331,7 @@ export default function PrecheckReviewWorkspace() {
   const [config, setConfig] = useState<Config>({ max_material_chars: DEFAULT_MAX_MATERIAL_CHARS, model: "" });
   const [maxMaterialChars, setMaxMaterialChars] = useState(DEFAULT_MAX_MATERIAL_CHARS);
   const [ruleSets, setRuleSets] = useState<RuleSetVersion[]>([]);
+  const [domains, setDomains] = useState<DomainConfig[]>([]);
   const [ruleKey, setRuleKey] = useState(() => localStorage.getItem(RULE_KEY) || "");
   const [rulesLoading, setRulesLoading] = useState(true);
   const [ruleError, setRuleError] = useState("");
@@ -344,6 +363,9 @@ export default function PrecheckReviewWorkspace() {
   const materialInput = useRef<HTMLInputElement | null>(null);
 
   const selectedRuleSet = ruleSets.find(row => keyOf(row) === ruleKey) || null;
+  const domainConfig = domains.find(row => row.key === (selectedRuleSet?.domain || "activity_registration"))
+    || domains.find(row => row.key === "activity_registration") || null;
+  const domainLabel = (key?: string) => domains.find(row => row.key === key)?.label || (key === "invoice" ? "发票" : "活动报名");
   const materialChars = material?.total_chars ?? 0;
   const limit = describeLimit(materialChars, maxMaterialChars);
   const overLimit = limit.overLimit;
@@ -368,8 +390,22 @@ export default function PrecheckReviewWorkspace() {
         if (Number.isFinite(data.max_material_chars)) setMaxMaterialChars(data.max_material_chars);
       })
       .catch(() => {});
+    void requestJson<{ domains?: DomainConfig[] }>("/api/precheck/rule-authoring/domains", { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setDomains(data.domains ?? []); })
+      .catch(() => {});
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!domainConfig) return;
+    if (!domainConfig.material_events.includes(event) && domainConfig.material_events.length) {
+      setEvent(domainConfig.material_events[0]);
+    }
+    if (!domainConfig.material_scopes.includes(applicant) && domainConfig.material_scopes.length) {
+      setApplicant(domainConfig.material_scopes[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [domainConfig?.key]);
 
   async function loadRuleSets(preferred?: string) {
     setRulesLoading(true);
@@ -659,6 +695,12 @@ export default function PrecheckReviewWorkspace() {
     if (!selectedRuleSet) { setReviewError("请先选择或导入一个规则集版本。"); return; }
     if (!material) { setReviewError("请先上传材料并等待解析完成。"); return; }
     if (overLimit) { setReviewError(limit.message); return; }
+    const auditEvent = domainConfig?.material_events.includes(event) ? event
+      : (domainConfig?.material_events[0] || event);
+    const auditApplicant = domainConfig?.material_scopes.includes(applicant) ? applicant
+      : (domainConfig?.material_scopes[0] || applicant);
+    if (auditEvent !== event) setEvent(auditEvent);
+    if (auditApplicant !== applicant) setApplicant(auditApplicant);
     setReviewBusy(true);
     setReviewError("");
     setReview(null);
@@ -671,7 +713,7 @@ export default function PrecheckReviewWorkspace() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           material_id: material.material_id, rule_set_id: selectedRuleSet.rule_set_id,
-          version: selectedRuleSet.version, event, applicant,
+          version: selectedRuleSet.version, event: auditEvent, applicant: auditApplicant,
         }),
       });
       setReview(created);
@@ -732,7 +774,7 @@ export default function PrecheckReviewWorkspace() {
         <span>模型：<strong>{config.model || review?.model || "未配置"}</strong></span>
         <span>材料上限：<strong>{maxMaterialChars} 字</strong></span>
         {config.num_ctx && <span>上下文：<strong>{config.num_ctx} tokens</strong></span>}
-        {selectedRuleSet && <span>规则集：<strong>{selectedRuleSet.rule_set_id}@{selectedRuleSet.version}</strong></span>}
+        {selectedRuleSet && <span>规则集：<strong>{selectedRuleSet.rule_set_id}@{selectedRuleSet.version}</strong> · {domainLabel(selectedRuleSet.domain)}</span>}
       </div>
       <div className="precheck-setup-grid">
         <section className="precheck-card" aria-labelledby="precheck-ruleset-title">
@@ -749,7 +791,7 @@ export default function PrecheckReviewWorkspace() {
               placeholder="选择规则集版本" style={{ width: "100%" }}
               options={ruleSets.map(row => ({
                 value: keyOf(row),
-                label: `${row.title} · ${row.rule_set_id}@${row.version}${row.active ? " · 当前版本" : ""}`,
+                label: `[${domainLabel(row.domain)}] ${row.title} · ${row.rule_set_id}@${row.version}${row.active ? " · 当前版本" : ""}`,
               }))} />
           )}
           {selectedRuleSet && <p className="precheck-note">已选：{selectedRuleSet.title} · 版本 {selectedRuleSet.version} · 快照 {selectedRuleSet.snapshot_sha256.slice(0, 12)}…</p>}
@@ -781,13 +823,17 @@ export default function PrecheckReviewWorkspace() {
 
       <form className="precheck-run-form" onSubmit={event => { event.preventDefault(); void startReview(); }}>
         <div className="precheck-fields">
-          <label>活动类型
-            <Select aria-label="活动类型" id="review-event" value={event} disabled={busy} onChange={setEvent}
-              options={Object.entries(EVENTS).map(([value, label]) => ({ value, label }))} />
+          <label>{domainConfig?.key === "invoice" ? "场景范围" : "活动类型"}
+            <Select aria-label="场景或活动类型" id="review-event" value={event} disabled={busy} onChange={setEvent}
+              options={(domainConfig?.material_events || Object.keys(EVENTS)).map(value => ({
+                value, label: domainConfig?.events[value] || EVENTS[value] || value,
+              }))} />
           </label>
-          <label>报名人类型
-            <Select aria-label="报名人类型" id="review-applicant" value={applicant} disabled={busy} onChange={setApplicant}
-              options={Object.entries(APPLICANTS).map(([value, label]) => ({ value, label }))} />
+          <label>{domainConfig?.key === "invoice" ? "人群范围" : "报名人类型"}
+            <Select aria-label="人群或报名人类型" id="review-applicant" value={applicant} disabled={busy} onChange={setApplicant}
+              options={(domainConfig?.material_scopes || Object.keys(APPLICANTS)).map(value => ({
+                value, label: domainConfig?.scopes[value] || APPLICANTS[value] || value,
+              }))} />
           </label>
         </div>
         <div className="precheck-actions">
@@ -846,6 +892,8 @@ export default function PrecheckReviewWorkspace() {
           confirmBusy={confirmBusy}
           selectedRule={selectedRule}
           selectedCitation={selectedCitation}
+          eventLabel={domainConfig?.events[review.event] || EVENTS[review.event] || review.event}
+          applicantLabel={domainConfig?.scopes[review.applicant] || APPLICANTS[review.applicant] || review.applicant}
           onReviewedChange={checked => setReviewedDraft(checked && review.draft ? review.draft.draft_id : "")}
           onConfirm={() => void confirmReview()}
           onSelectRule={setSelectedRule}

@@ -7,7 +7,17 @@ type DraftLike = NonNullable<Parameters<typeof publishGate>[0]["draft"]>;
 
 function session(overrides: Partial<SessionLike> = {}): SessionLike {
   return {
-    id: "s1", rule_set_id: "RS-AUTH-12345678", source: "申请人姓名必填。", title: "测试",
+    id: "s1", rule_set_id: "RS-AUTH-12345678",
+    domain: "activity_registration",
+    domain_config: {
+      key: "activity_registration", label: "活动报名材料",
+      fields: ["申请人姓名"], field_labels: { "申请人姓名": "申请人姓名" },
+      events: { all: "全部活动" }, material_events: ["campus"],
+      scopes: { all: "所有人" }, material_scopes: ["student"],
+      kinds: ["required"], kind_labels: { required: "必填" },
+      formats_by_field: {}, format_labels: {}, numeric_fields: ["年龄"],
+    },
+    source: "申请人姓名必填。", title: "测试",
     status: "draft", model: "test", error: null, messages: [], revisions: [], publications: [],
     latest_revision: 1, latest_draft_sha: "a".repeat(64), latest_ok: true,
     needs_publish: true, latest_published: false, next_version: "1.0.0", latest_publication: null,
@@ -30,6 +40,8 @@ describe("rule authoring draft helpers", () => {
     expect(defaultConstraint("format", "手机号")).toEqual({ format: "phone_cn" });
     expect(defaultConstraint("length", "申请人姓名")).toEqual({ min: 1, max: 100 });
     expect(defaultConstraint("range", "年龄")).toEqual({ min: 16, max: 120 });
+    expect(defaultConstraint("format", "开票日期", { "开票日期": ["date_iso"] })).toEqual({ format: "date_iso" });
+    expect(defaultConstraint("formula", "价税合计")).toMatchObject({ left: "价税合计", operator: "sum", tolerance: 0.01 });
   });
 
   it("marks a draft stale when requirements changed after generation", () => {
