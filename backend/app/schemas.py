@@ -49,6 +49,8 @@ class DocumentMeta(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    # Never silently interpret an external provider selection as a local chat.
+    provider_id: Literal["ollama"] = "ollama"
     message: str = Field(min_length=1, max_length=20000)
     conversation_id: str | None = None
     project_id: str | None = Field(default=None,max_length=64)

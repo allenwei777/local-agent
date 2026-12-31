@@ -1,6 +1,7 @@
 import SidebarContent from "../components/SidebarContent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import {
   Alert, App, Button, Checkbox, Collapse, Dropdown, Input, InputNumber, List, Modal, Popover, Progress,
   Select, Slider, Switch, Tag, Tooltip, Typography,
@@ -12,9 +13,10 @@ import {
   PlusOutlined, RightOutlined, SettingOutlined, StopOutlined, ThunderboltOutlined,
 } from "@ant-design/icons";
 import { deleteChat, getChat, getModels, listChats, listDocuments, memoryApi, renameChat, uploadDocument, uploadDocuments, uploadImage } from "../api/client";
-import { streamChat } from "../api/sse";
+import { providers, type Provider } from "../api/providers";
+import { streamChat, streamOnlineChat } from "../api/sse";
 import { discardRejectedTurn } from "../api/chatRecovery";
-import type { Conversation, DocumentMeta, MemoryProject, ModelList, SavedMessage, UploadedImage } from "../api/types";
+import type { Conversation, DocumentMeta, MemoryProject, ModelList, OnlineTarget, SavedMessage, StreamEvent, UploadedImage } from "../api/types";
 import { useSelectedProject } from "../store/selectedProject";
 import MessageBubble from "../components/MessageBubble";
 import OverflowTooltip from "../components/OverflowTooltip";
@@ -128,6 +130,27 @@ function loadChatSettings(): StoredChatSettings {
   }
 }
 
+type ChatDraft = {
+  text: string;
+  documents: DocumentMeta[];
+  files: File[];
+  images: UploadedImage[];
+  title: string;
+};
+
+// Retain drafts while navigating in this tab. A reload clears them.
+const drafts = new Map<string, ChatDraft>();
+
+function draftScope(conversation: string | null, target: OnlineTarget | null) {
+  if (conversation) return "conversation:" + conversation;
+  if (target) return "online:" + JSON.stringify([target.provider_id, target.revision]);
+  return "local:new";
+}
+
+function onlineConsent(target: OnlineTarget, baseUrl: string) {
+  return JSON.stringify([target.provider_id, target.revision, baseUrl]);
+}
+
 export default function ChatPage() {
   const { modal } = App.useApp();
   const project = useSelectedProject();
@@ -138,7 +161,8 @@ export default function ChatPage() {
     return () => { alive = false; };
   }, [project]);
 
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() =>
+    sessionStorage.getItem("local-agent-active") ? "" : drafts.get(draftScope(null, null))?.text ?? "");
   const [messages, setMessages] = useState<SavedMessage[]>([]);
   const [attachedDocs, setAttachedDocs] = useState<DocumentMeta[]>([]);
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
@@ -152,6 +176,35 @@ export default function ChatPage() {
   const [initialSettings] = useState<StoredChatSettings>(() => loadChatSettings());
   const [models, setModels] = useState<ModelList | null>(null);
   const [model, setModel] = useState(initialSettings.model ?? "");
+  const [onlineTarget, setOnlineTarget] = useState<OnlineTarget | null>(null);
+  const [onlineProviders, setOnlineProviders] = useState<Provider[]>([]);
+  const [confirmOnline, setConfirmOnline] = useState<{ retry?: string } | null>(null);
+  const [confirmHistory, setConfirmHistory] = useState(false);
+  const [historyOverride, setHistoryOverride] = useState<{ scope: string; allowed: boolean }>();
+  const onlineProvider = onlineProviders.find(p => p.provider_id === onlineTarget?.provider_id);
+  const onlineProfile = onlineProvider?.revision === onlineTarget?.revision && onlineProvider?.status === "configured"
+    ? onlineProvider.profile : undefined;
+  const displayedModel = onlineTarget?.model ?? model;
+  const onlineDestination = onlineTarget && onlineProfile && onlineConsent(onlineTarget, onlineProfile.base_url);
+  const historyStorageKey = active ? "local-agent-online-history:" + active : null;
+  const historyScope = historyStorageKey && onlineDestination ? JSON.stringify([historyStorageKey, onlineDestination]) : null;
+  const includeHistory = !!(historyScope && (
+    historyOverride?.scope === historyScope ? historyOverride.allowed :
+      historyStorageKey && sessionStorage.getItem(historyStorageKey) === onlineDestination
+  ));
+  const setHistoryPermission = (allowed: boolean) => {
+    if (!historyScope || !historyStorageKey || !onlineDestination) return;
+    if (allowed) {
+      sessionStorage.setItem(historyStorageKey, onlineDestination);
+      sessionStorage.setItem("local-agent-online-consent:" + active, onlineDestination);
+    } else {
+      sessionStorage.removeItem(historyStorageKey);
+    }
+    setHistoryOverride({ scope: historyScope, allowed });
+    setConfirmHistory(false);
+  };
+
+
   const [lastMode, setLastMode] = useState<"" | "chat" | "knowledge" | "agent">("");
   const [effort, setEffort] = useState<Effort>(initialSettings.effort ?? "off");
   const [maxOutput, setMaxOutput] = useState<number | null>(initialSettings.maxOutput ?? null);
@@ -166,9 +219,29 @@ export default function ChatPage() {
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
-  const [hoveredModel, setHoveredModel] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const readyForDraft = useRef(false);
+  const scope = draftScope(active, onlineTarget);
+  const restoreDraft = useCallback((key: string | null, target: OnlineTarget | null, documents: DocumentMeta[] = []) => {
+    const saved = drafts.get(draftScope(key, target));
+    setInput(saved?.text ?? "");
+    setAttachedDocs(target ? [] : saved?.documents ?? documents);
+    setStagedFiles(target ? [] : saved?.files ?? []);
+    setAttachedImages(target ? [] : saved?.images ?? []);
+    setDocTitle(target ? "" : saved?.title ?? "");
+  }, []);
+  useEffect(() => {
+    if (!readyForDraft.current || busy) return;
+    if (input || attachedDocs.length || stagedFiles.length || attachedImages.length || docTitle) {
+      drafts.set(scope, {
+        text: input, documents: attachedDocs, files: stagedFiles, images: attachedImages, title: docTitle,
+      });
+    } else {
+      drafts.delete(scope);
+    }
+  }, [scope, busy, input, attachedDocs, stagedFiles, attachedImages, docTitle]);
+
   const usageKey = useRef("");
   useEffect(() => {
     let cancelled = false;
@@ -179,7 +252,7 @@ export default function ChatPage() {
     }
     // Do not refetch on every streamed token: the saved history only changes
     // when a turn completes, and resetting usage mid-stream makes the panel flash.
-    if (!active || busy) return;
+    if (!active || busy || onlineTarget) return;
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams({
         reasoning: String(effort !== "off"),
@@ -193,7 +266,7 @@ export default function ChatPage() {
         .catch(() => {});
     }, 150);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [active, effort, maxOutput, messages, model, busy]);
+  }, [active, effort, maxOutput, messages, model, busy, onlineTarget]);
 
   const [temperature, setTemperature] = useState(initialSettings.temperature ?? 0.3);
   useEffect(() => {
@@ -216,7 +289,7 @@ export default function ChatPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const docsIndexing = attachedDocs.some(doc => doc.status === "pending" || doc.status === "indexing");
   const currentModelCapabilities = models?.available.find(m => m.name === model)?.capabilities ?? [];
-  const supportsVision = currentModelCapabilities.includes("vision");
+  const supportsVision = !onlineTarget && currentModelCapabilities.includes("vision");
 
   const refresh = useCallback(async () => {
     const result = await listChats();
@@ -229,12 +302,35 @@ export default function ChatPage() {
       : result.available.some(m => m.name === result.llm) ? result.llm
         : result.available[0]?.name ?? "");
   }, []);
+  const refreshProviders = useCallback(async () => {
+    const result = await providers.list();
+    setOnlineProviders(result.external_providers);
+  }, []);
   useEffect(() => {
-    void Promise.all([refresh(), refreshModels()]).catch(e => setError(String(e.message)));
+    let live = true;
+    void Promise.all([refresh(), refreshModels()]).catch(e => { if (live) setError(String(e.message)); });
+    void refreshProviders().catch(() => {});
     const key = sessionStorage.getItem("local-agent-active");
-    if (key) void getChat(key).then(result => { setMessages(result.messages); setAttachedDocs(result.conversation.documents ?? []); }).catch(() => setActive(null));
-    return () => controller.current?.abort();
-  }, [refresh, refreshModels]);
+    if (key) {
+      pending.current = true;
+      setBusy(true);
+      void getChat(key).then(result => {
+        if (!live) return;
+        const target = result.conversation.online_target ?? null;
+        setOnlineTarget(target);
+        setMessages(result.messages);
+        restoreDraft(key, target, result.conversation.documents);
+      }).catch(() => {
+        if (live) { setActive(null); restoreDraft(null, null); }
+      }).finally(() => {
+        if (live) { readyForDraft.current = true; pending.current = false; setBusy(false); }
+      });
+    } else {
+      restoreDraft(null, null);
+      readyForDraft.current = true;
+    }
+    return () => { live = false; readyForDraft.current = false; controller.current?.abort(); };
+  }, [refresh, refreshModels, refreshProviders, restoreDraft]);
   useEffect(() => { if (active) sessionStorage.setItem("local-agent-active", active); else sessionStorage.removeItem("local-agent-active"); }, [active]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages]);
   useEffect(() => {
@@ -287,6 +383,7 @@ export default function ChatPage() {
   };
   const isImageFile = (file: File) => file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(file.name);
   const pickFiles = (files: FileList | null) => {
+    if (onlineTarget || uploadingDocs || uploadingImage) return;
     const list = Array.from(files ?? []);
     if (!list.length) return;
     const images = list.filter(isImageFile);
@@ -339,19 +436,28 @@ export default function ChatPage() {
   };
 
   const open = async (id: string) => {
-    if (pending.current) return;
+    if (pending.current || uploadingDocs || uploadingImage || id === active) return;
     pending.current = true;
     setBusy(true); setError("");
     try {
       const result = await getChat(id);
-      setActive(id); setMessages(result.messages); setSteps([]); setAttachedDocs(result.conversation.documents ?? []); setStagedFiles([]); setAttachedImages([]);
+      const target = result.conversation.online_target ?? null;
+      setOnlineTarget(target);
+      setActive(id);
+      setMessages(result.messages);
+      setSteps([]);
+      setLastMode("");
+      restoreDraft(id, target, result.conversation.documents);
     } catch (e) { setError(e instanceof Error ? e.message : "会话加载失败"); }
     finally { pending.current = false; setBusy(false); }
   };
   const doRemove = async (id: string) => {
     try {
       await deleteChat(id);
-      if (id === active) { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); }
+      drafts.delete(draftScope(id, null));
+      sessionStorage.removeItem("local-agent-online-consent:" + id);
+      sessionStorage.removeItem("local-agent-online-history:" + id);
+      if (id === active) resetConversation();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "删除失败"); }
   };
@@ -382,10 +488,29 @@ export default function ChatPage() {
     },
   });
 
-  const send = async () => {
-    const typed = input.trim();
+  const resetConversation = (target: OnlineTarget | null = null) => {
+    if (pending.current || uploadingDocs || uploadingImage) return;
+    setOnlineTarget(target);
+    setActive(null); setMessages([]); setSteps([]); setLastMode(""); setError("");
+    restoreDraft(null, target);
+  };
+
+  const send = async ({ confirmed = false, retry }: { confirmed?: boolean; retry?: string } = {}) => {
+    const typed = (retry ?? input).trim();
     const imagesToSend = attachedImages;
-    if ((!typed && !imagesToSend.length) || pending.current || !model) return;
+    if ((!typed && !imagesToSend.length) || pending.current || !displayedModel) return;
+    let consent: string | undefined;
+    if (onlineTarget) {
+      if (!onlineProfile) return;
+      if (attachedDocs.length || imagesToSend.length || stagedFiles.length) {
+        setError("在线对话只支持文本，请移除附件。");
+        return;
+      }
+      consent = onlineConsent(onlineTarget, onlineProfile.base_url);
+      const alreadyConfirmed = active &&
+        sessionStorage.getItem("local-agent-online-consent:" + active) === consent;
+      if (!confirmed && !alreadyConfirmed) { setConfirmOnline({ retry }); return; }
+    }
     if (imagesToSend.length && !supportsVision) {
       setError("当前模型不支持图片识别，请切换到标注「识图」的模型（如 qwen4）或移除图片。");
       return;
@@ -400,34 +525,21 @@ export default function ChatPage() {
     let accepted = false;
     const userId = -Date.now();
     const assistantId = userId - 1;
-    setInput(""); setError(""); setBusy(true); setSteps([]);
+    if (retry === undefined) setInput("");
+    setError(""); setBusy(true); setSteps([]);
     setAttachedImages([]);
     setMessages(previous => [...previous,
       { id: userId, role: "user", content: text, status: "complete", image_ids: imagesToSend.map(img => img.image_id) },
-      { id: assistantId, role: "assistant", content: "", thinking: "", status: "generating", model }]);
+      { id: assistantId, role: "assistant", content: "", thinking: "", status: "generating", model: displayedModel }]);
     const update = (fn: (message: SavedMessage) => SavedMessage) =>
       setMessages(previous => previous.map(m => m.id === assistantId ? fn(m) : m));
     try {
-      const effectiveEffort: Effort = effort;
-      await streamChat({
-        message: text, model, conversation_id: key,
-        ...(!key && project ? { project_id: project } : {}),
-        mode: "auto", temperature,
-        reasoning: effectiveEffort !== "off",
-        reasoning_effort: effectiveEffort,
-        ...(maxOutput !== null ? { max_output_tokens: maxOutput } : {}),
-        use_memory: useMemory,
-        top_k: retrievalTopK,
-        ...(topP !== null ? { top_p: topP } : {}),
-        ...(samplingTopK !== null ? { sampling_top_k: samplingTopK } : {}),
-        ...(repeatPenalty !== null ? { repeat_penalty: repeatPenalty } : {}),
-        ...(seed !== null ? { seed } : {}),
-        document_ids: attachedDocs.map(doc => doc.document_id),
-        ...(imagesToSend.length ? { image_ids: imagesToSend.map(img => img.image_id) } : {}),
-      }, event => {
+      const handleEvent = (event: StreamEvent) => {
         if (event.type === "meta" && event.conversation_id) {
           accepted = true;
+          if (retry === undefined) drafts.delete(scope);
           key = event.conversation_id; setActive(key);
+          if (consent) sessionStorage.setItem("local-agent-online-consent:" + key, consent);
           if (event.mode) setLastMode(event.mode);
           if (event.run_id) update(m => ({ ...m, run_id: event.run_id }));
         } else if (event.type === "step" && event.event) {
@@ -448,14 +560,34 @@ export default function ChatPage() {
         } else if (event.type === "error") {
           update(m => ({ ...m, status: "error", error: event.error ?? "生成失败" }));
         }
-      }, abort.signal);
+      };
+      if (onlineTarget) {
+        await streamOnlineChat(onlineTarget, text, key, handleEvent, abort.signal, includeHistory);
+      } else {
+        await streamChat({
+          message: text, model, conversation_id: key,
+          ...(!key && project ? { project_id: project } : {}),
+          mode: "auto", temperature,
+          reasoning: effort !== "off",
+          reasoning_effort: effort,
+          ...(maxOutput !== null ? { max_output_tokens: maxOutput } : {}),
+          use_memory: useMemory,
+          top_k: retrievalTopK,
+          ...(topP !== null ? { top_p: topP } : {}),
+          ...(samplingTopK !== null ? { sampling_top_k: samplingTopK } : {}),
+          ...(repeatPenalty !== null ? { repeat_penalty: repeatPenalty } : {}),
+          ...(seed !== null ? { seed } : {}),
+          document_ids: attachedDocs.map(doc => doc.document_id),
+          ...(imagesToSend.length ? { image_ids: imagesToSend.map(img => img.image_id) } : {}),
+        }, handleEvent, abort.signal);
+      }
     } catch (e) {
-      if (abort.signal.aborted) update(m => ({ ...m, status: "interrupted" }));
+      if (abort.signal.aborted && accepted) update(m => ({ ...m, status: "interrupted" }));
       else {
-        const detail = e instanceof Error ? e.message : "请求失败";
+        const detail = abort.signal.aborted ? "" : e instanceof Error ? e.message : "请求失败";
         setError(detail); update(m => ({ ...m, status: "error", error: detail }));
         if (!accepted) {
-          setInput(typed);
+          if (retry === undefined) setInput(typed);
           setAttachedImages(imagesToSend);
           setMessages(previous => discardRejectedTurn(previous, userId, assistantId));
         }
@@ -468,6 +600,7 @@ export default function ChatPage() {
         catch { setError("无法刷新历史，本次回答仍显示在页面中。"); }
       }
       try { await refresh(); } catch { /* Existing chat remains usable. */ }
+      if (onlineTarget) void refreshProviders().catch(() => {});
       controller.current = null; pending.current = false; setBusy(false);
     }
   };
@@ -479,60 +612,123 @@ export default function ChatPage() {
     a.href = url; a.download = "local-agent-chat.md"; a.click(); URL.revokeObjectURL(url);
   };
 
+  const lastReply = messages[messages.length - 1];
+  const lastQuestion = messages[messages.length - 2];
+  const canRetryOnline = !!onlineTarget && lastQuestion?.role === "user" &&
+    lastReply?.role === "assistant" && ["error", "interrupted"].includes(lastReply.status);
+
   const activeTitle = conversations.find(c => c.conversation_id === active)?.title || "新对话";
   const currentEffort: Effort = effort;
   const effortLabel = EFFORT_OPTIONS.find(item => item.value === currentEffort)?.label ?? currentEffort;
   const maxOutputValue = maxOutput === null ? "auto" : String(maxOutput);
   const maxOutputLabel = MAX_OUTPUT_OPTIONS.find(item => item.value === maxOutputValue)?.label ?? maxOutputValue;
-  const detailModel = models?.available.some(item => item.name === hoveredModel) ? hoveredModel : model;
-  const detailCapabilities = models?.available.find(item => item.name === detailModel)?.capabilities ?? [];
+  const onlineGroups = onlineProviders.filter(p => p.status === "configured" && p.profile?.models.length);
+  const onlineModelGroups = onlineGroups.map(provider => {
+    const sameService = onlineTarget?.provider_id === provider.provider_id &&
+      onlineTarget.revision === provider.revision;
+    return <div key={provider.provider_id}>
+      <div className="model-picker-meta">在线 · {provider.profile?.display_name}
+        {active && !sameService ? " · 新开对话" : ""}
+      </div>
+      {provider.profile?.models.map(id => {
+        const selected = sameService && onlineTarget?.model === id;
+        return <button key={id} type="button" className={`model-picker-item${selected ? " selected" : ""}`}
+          aria-pressed={selected} disabled={busy || uploadingDocs || uploadingImage}
+          onClick={() => {
+            const next = { provider_id: provider.provider_id, revision: provider.revision, model: id };
+            if (sameService) setOnlineTarget(next);
+            else resetConversation(next);
+            setModelMenuOpen(false);
+            focusInput();
+          }}>
+          <span className="model-picker-check">{selected ? "✓" : ""}</span>
+          <span className="model-picker-name">{id}</span>
+        </button>;
+      })}
+    </div>;
+  });
   const modelPicker = (
     <div className="model-picker">
       <div className="model-picker-list">
-        {(models?.available ?? []).map(item => (
-          <button key={item.name} type="button"
-            className={`model-picker-item${item.name === model ? " selected" : ""}`}
-            onMouseEnter={() => setHoveredModel(item.name)}
-            onClick={() => setModel(item.name)}>
-            <span className="model-picker-check">{item.name === model ? "✓" : ""}</span>
-            <span className="model-picker-name">{item.name}</span>
-          </button>
-        ))}
+        {onlineTarget && active ? <>
+          {onlineModelGroups}
+          <Button type="text" size="small" onClick={() => { resetConversation(); setModelMenuOpen(false); }}>
+            新开本地对话
+          </Button>
+        </> : <>
+          <div className="model-picker-meta">本机 · Ollama</div>
+          {(models?.available ?? []).map(item => (
+            <button key={item.name} type="button"
+              className={`model-picker-item${item.name === model && !onlineTarget ? " selected" : ""}`}
+              aria-pressed={item.name === model && !onlineTarget}
+              onClick={() => { if (onlineTarget) resetConversation(); setModel(item.name); }}>
+              <span className="model-picker-check">{item.name === model && !onlineTarget ? "✓" : ""}</span>
+              <span className="model-picker-name">{item.name}</span>
+            </button>
+          ))}
+          {!onlineGroups.length && <div className="model-picker-meta">
+            <div>在线模型</div>
+            <Link to="/providers" onClick={() => setModelMenuOpen(false)}>
+              {onlineProviders.some(p => p.status === "missing_key" && p.profile?.models.length)
+                ? "已保存模型，去补填 API Key"
+                : "去模型服务配置在线模型"}
+            </Link>
+          </div>}
+          {onlineModelGroups}
+        </>}
       </div>
       <div className="model-picker-detail">
-        <div className="model-picker-detail-title">{detailModel || "选择模型"}</div>
-        {detailCapabilities.length > 0 && <div className="model-picker-caps">
-          {detailCapabilities.map(cap => <span key={cap} className={`model-picker-cap${cap === "vision" ? " vision" : ""}`}>{CAP_LABELS[cap] ?? cap}</span>)}
-        </div>}
-        <div className="model-picker-meta">当前选择：{model || "—"}{modelMenuOpen && detailModel && detailModel !== model ? "（悬停预览，点击左侧切换）" : ""}</div>
-        <div className="model-picker-section">
-          <div className="model-picker-row">
-            <span>思考强度</span><span className="model-picker-value">{effortLabel}</span>
+        {onlineTarget ? <>
+          <div className="model-picker-detail-title" style={{ overflowWrap: "anywhere" }}>{displayedModel}</div>
+          <div className="model-picker-meta">
+            在线 · {onlineProfile?.display_name ?? "服务不可用"} · 纯文本
           </div>
-          <div className="model-picker-options">
-            {EFFORT_OPTIONS.map(option => (
-              <button key={option.value} type="button"
-                className={`model-picker-option${currentEffort === option.value ? " active" : ""}`}
-                onClick={() => { setEffort(option.value); setPreset("custom"); }}>
-                {option.label}
-              </button>
-            ))}
+          {onlineProfile && <div className="model-picker-section">
+            <div className="model-picker-row">
+              <span>请求输出上限</span>
+              {/* Matches MAX_OUTPUT_TOKENS in backend/app/online_chat.py. */}
+              <span className="model-picker-value">4,096 tokens</span>
+            </div>
+            <div className="model-picker-row">
+              <span>发送范围</span>
+              <span className="model-picker-value">{includeHistory ? "本轮文字及近期历史" : "仅本轮文字"}</span>
+            </div>
+          </div>}
+          {active && <p>同一服务的模型可在此对话里切换。选择其他服务会新开对话。</p>}
+        </> : model ? <>
+          <div className="model-picker-detail-title">{model}</div>
+          {currentModelCapabilities.length > 0 && <div className="model-picker-caps">
+            {currentModelCapabilities.map(cap => <span key={cap} className={`model-picker-cap${cap === "vision" ? " vision" : ""}`}>{CAP_LABELS[cap] ?? cap}</span>)}
+          </div>}
+          <div className="model-picker-section">
+            <div className="model-picker-row">
+              <span>思考强度</span><span className="model-picker-value">{effortLabel}</span>
+            </div>
+            <div className="model-picker-options">
+              {EFFORT_OPTIONS.map(option => (
+                <button key={option.value} type="button"
+                  className={`model-picker-option${currentEffort === option.value ? " active" : ""}`}
+                  onClick={() => { setEffort(option.value); setPreset("custom"); }}>
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="model-picker-section">
-          <div className="model-picker-row">
-            <span>输出上限</span><span className="model-picker-value">{maxOutputLabel}</span>
+          <div className="model-picker-section">
+            <div className="model-picker-row">
+              <span>输出上限</span><span className="model-picker-value">{maxOutputLabel}</span>
+            </div>
+            <div className="model-picker-options">
+              {MAX_OUTPUT_OPTIONS.map(option => (
+                <button key={option.value} type="button"
+                  className={`model-picker-option${maxOutputValue === option.value ? " active" : ""}`}
+                  onClick={() => { setMaxOutput(option.value === "auto" ? null : Number(option.value)); setPreset("custom"); }}>
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="model-picker-options">
-            {MAX_OUTPUT_OPTIONS.map(option => (
-              <button key={option.value} type="button"
-                className={`model-picker-option${maxOutputValue === option.value ? " active" : ""}`}
-                onClick={() => { setMaxOutput(option.value === "auto" ? null : Number(option.value)); setPreset("custom"); }}>
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        </> : <div className="model-picker-detail-title">先选择模型</div>}
       </div>
     </div>
   );
@@ -654,13 +850,13 @@ export default function ChatPage() {
       <header className="work-header">
         <Tooltip title="新开对话">
           <Button type="text" aria-label="新开对话" disabled={busy} icon={<PlusOutlined />}
-            onClick={() => { setActive(null); setMessages([]); setAttachedDocs([]); setStagedFiles([]); setAttachedImages([]); setDocTitle(""); setError(""); }} />
+            onClick={() => resetConversation()} />
         </Tooltip>
         <div>
           <OverflowTooltip text={activeTitle} className="work-title-tip"><strong>{activeTitle}</strong></OverflowTooltip>
-          <small>{!active && `项目：${project ? projects.find(p => p.project_id === project)?.name || project : "无项目"} · `}AI 生成可能有误，请核实</small>
+          <small>{onlineTarget ? "在线纯文本 · " : !active && `项目：${project ? projects.find(p => p.project_id === project)?.name || project : "无项目"} · `}AI 生成可能有误，请核实</small>
         </div>
-        <Popover
+        {!onlineTarget && <Popover
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
           trigger="click"
@@ -669,10 +865,16 @@ export default function ChatPage() {
           arrow={false}
         >
           <Button type="text" aria-label="对话设置" icon={<SettingOutlined />} />
-        </Popover>
+        </Popover>}
       </header>
 
-      {models?.status === "unavailable" && <Alert type="error" showIcon message={models.error} style={{ margin: "8px 22px 0" }} />}
+      {!onlineTarget && models?.status === "unavailable" && <Alert type="error" showIcon message={models.error} style={{ margin: "8px 22px 0" }} />}
+      {onlineTarget && !onlineProfile && <Alert type="warning" showIcon
+        message={onlineProvider?.revision === onlineTarget.revision && onlineProvider.status === "missing_key"
+          ? "该在线会话缺少 API Key。补填密钥后可继续原会话。"
+          : "绑定的在线服务已停用、删除或变更配置。历史记录可继续查看。"}
+        action={<Link to={`/providers?provider=${encodeURIComponent(onlineTarget.provider_id)}`}>查看模型服务</Link>}
+        style={{ margin: "8px 22px 0" }} />}
       {error && <Alert type="error" showIcon closable message={error} onClose={() => setError("")} style={{ margin: "8px 22px 0" }} />}
 
       <div className="messages" aria-live="polite">
@@ -714,11 +916,16 @@ export default function ChatPage() {
       <div className={`composer${!messages.length ? " composer-hero" : ""}`}>
         {!messages.length && (
           <div className="new-chat-hero">
-            <h1>local-agent <span>随时开工</span></h1>
-            <p>本地运行 · 数据不出本机 · 自动判断查资料与调用工具</p>
+            {onlineTarget ? <>
+              <h1>在线对话</h1>
+              <p>{onlineProfile?.display_name ?? "在线服务"} · {displayedModel}</p>
+            </> : <>
+              <h1>local-agent <span>随时开工</span></h1>
+              <p>本地运行 · 数据不出本机 · 自动判断查资料与调用工具</p>
+            </>}
           </div>
         )}
-        {!messages.length && (
+        {!messages.length && !onlineTarget && (
           <div className="new-chat-chips" role="group" aria-label="场景预设">
             {HOME_SCENARIOS.map(scenario => (
               <button key={scenario.key} type="button" className="scenario-chip" disabled={busy}
@@ -781,6 +988,8 @@ export default function ChatPage() {
           </div>
         )}
 
+        {canRetryOnline && !busy && <Button type="link" size="small" disabled={!onlineProfile}
+          onClick={() => void send({ retry: lastQuestion.content })}>重试上一问</Button>}
         <div className="composer-box"
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); if (!busy) pickFiles(e.dataTransfer.files); }}>
@@ -791,18 +1000,19 @@ export default function ChatPage() {
             value={input}
             disabled={busy}
             onPaste={e => {
-              if (e.clipboardData.files.length && !busy) {
+              if (!onlineTarget && e.clipboardData.files.length && !busy) {
                 e.preventDefault();
                 pickFiles(e.clipboardData.files);
               }
             }}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-            placeholder="发消息，或点击 ＋ 上传资料 / 图片"
+            maxLength={onlineTarget ? 32000 : undefined}
+            placeholder={onlineTarget ? "输入本轮要发给在线模型的文字" : "发消息，或点击 ＋ 上传资料 / 图片"}
             autoSize={{ minRows: 2, maxRows: 8 }}
           />
           <div className="composer-bar">
-            <input ref={fileInput} className="visually-hidden" type="file" multiple
+            {!onlineTarget && <><input ref={fileInput} className="visually-hidden" type="file" multiple
               accept={UPLOAD_ACCEPT}
               disabled={busy || uploadingDocs || uploadingImage}
               onChange={e => { pickFiles(e.target.files); e.target.value = ""; }} />
@@ -811,19 +1021,24 @@ export default function ChatPage() {
                 icon={<PlusOutlined />} loading={uploadingDocs || uploadingImage}
                 disabled={busy || uploadingDocs || uploadingImage}
                 onClick={() => fileInput.current?.click()} />
-            </Tooltip>
+            </Tooltip></>}
             <span className="composer-spacer" />
             <Popover
               open={modelMenuOpen}
-              onOpenChange={open => { setModelMenuOpen(open); if (open) setHoveredModel(model); }}
+              onOpenChange={open => {
+                setModelMenuOpen(open);
+                if (open) {
+                  void refreshProviders().catch(() => {});
+                }
+              }}
               trigger="click"
               placement="topRight"
               arrow={false}
               content={modelPicker}
             >
-              <Button size="small" type="text" className="model-chip" aria-label="选择模型与生成参数">
-                <OverflowTooltip text={model || "暂无模型"} placement="top"><span className="model-chip-name">{model || "暂无模型"}</span></OverflowTooltip>
-                <span className="model-chip-meta">{effortLabel} · {maxOutputLabel}</span>
+              <Button size="small" type="text" className="model-chip" disabled={busy} aria-label="选择模型与生成参数">
+                <OverflowTooltip text={displayedModel || "暂无模型"} placement="top"><span className="model-chip-name">{displayedModel || "暂无模型"}</span></OverflowTooltip>
+                <span className="model-chip-meta">{onlineTarget ? "在线 · 纯文本" : effortLabel + " · " + maxOutputLabel}</span>
                 <RightOutlined />
               </Button>
             </Popover>
@@ -832,19 +1047,28 @@ export default function ChatPage() {
                   icon={<StopOutlined />} onClick={() => controller.current?.abort()} /></Tooltip>
               : <Tooltip title="发送（Enter）"><Button type="primary" shape="circle" className="composer-send" aria-label="发送"
                   icon={<ArrowUpOutlined />}
-                  disabled={(!input.trim() && attachedImages.length === 0) || !model || uploadingDocs || uploadingImage || stagedFiles.length > 0 || docsIndexing || (attachedImages.length > 0 && !supportsVision)}
+                  disabled={(!input.trim() && attachedImages.length === 0) || !displayedModel || (!!onlineTarget && !onlineProfile) || uploadingDocs || uploadingImage || stagedFiles.length > 0 || docsIndexing || (attachedImages.length > 0 && !supportsVision)}
                   onClick={() => void send()} /></Tooltip>}
           </div>
         </div>
         <div className="composer-meta">
+          {onlineTarget ? <>
+            <span><span className="meta-dot" aria-hidden="true" />在线 · {onlineProfile?.display_name ?? "服务不可用"} · {includeHistory ? "携带近期历史" : "仅发送本轮文字"}</span>
+            {active && onlineProfile && <label className="row-gap">
+              <Switch size="small" checked={includeHistory} disabled={busy} aria-label="携带本会话历史"
+                onChange={checked => { if (checked) setConfirmHistory(true); else setHistoryPermission(false); }} />
+              携带本会话历史
+            </label>}
+          </> : <>
           <span><span className="meta-dot" aria-hidden="true" />本地运行</span>
           {project && <span>项目：{projects.find(p => p.project_id === project)?.name || project}</span>}
           <span>自动判断 · 资料检索 / 只读工具</span>
           {docsIndexing && <span className="composer-indexing"><LoadingOutlined /> 资料索引中</span>}
           {attachedDocs.length > 0 && <span>资料 {attachedDocs.length} 份</span>}
           {attachedImages.length > 0 && <span>图片 {attachedImages.length} 张</span>}
+          </>}
         </div>
-        {!messages.length && (
+        {!messages.length && !onlineTarget && (
           <div className="new-chat-suggestions" aria-label="示例提问">
             {HOME_SUGGESTIONS.map(text => (
               <button key={text} type="button" className="suggestion-link" disabled={busy}
@@ -871,7 +1095,7 @@ export default function ChatPage() {
           </OverflowTooltip>
         ))}
       </div>
-      <div className="summary-block">
+      {!onlineTarget && <div className="summary-block">
         <h3>上下文用量</h3>
         {usage ? <>
           <Progress percent={usagePercent} showInfo={false} size="small" strokeColor="#5b7cfa" />
@@ -884,14 +1108,15 @@ export default function ChatPage() {
           </>}
           {usage.trimmed && <p className="summary-sub">旧轮次已从模型输入裁剪，完整历史仍可查看。需要旧信息时请重新引用。</p>}
         </> : <p className="summary-sub">{active ? "用量暂不可用" : "新对话尚无历史"}</p>}
-      </div>
+      </div>}
       <div className="summary-block">
         <h3>当前对话</h3>
         <p className="summary-title">{activeTitle}</p>
+        {onlineTarget ? <p className="summary-sub">{messages.length} 条消息 · 在线模型 {displayedModel}</p> : <>
         <p className="summary-sub">{messages.length} 条消息 · 自动路由：{lastMode ? MODE_LABELS[lastMode] : "尚未判断"}</p>
         <p className="summary-sub">模型 {model || "—"}</p>
         <p className="summary-sub">资料 {attachedDocs.length ? attachedDocs.map(doc => doc.title).join("、") : "未附加（检索全部知识库）"}</p>
-        <p className="summary-sub">图片 {attachedImages.length ? `${attachedImages.length} 张待发送` : "未附加"}</p>
+        <p className="summary-sub">图片 {attachedImages.length ? `${attachedImages.length} 张待发送` : "未附加"}</p></>}
       </div>
       <div className="summary-block">
         <h3>最近执行</h3>
@@ -907,10 +1132,39 @@ export default function ChatPage() {
       </div>
       <div className="summary-block">
         <h3>策略</h3>
-        <p className="summary-sub">仅连本机模型与本地索引，不外发数据。Agent 模式下的文件改动需你确认。</p>
+        <p className="summary-sub">{onlineTarget ? "历史保存在本机。开启携带历史后，只向已确认的服务发送本会话近期已完成的文字问答。" : "仅连本机模型与本地索引，不外发数据。Agent 模式下的文件改动需你确认。"}</p>
       </div>
     </aside>
 
+    <Modal
+      open={!!confirmOnline && !!onlineProfile}
+      title="发送到在线模型？"
+      okText="确认发送"
+      cancelText="取消"
+      onCancel={() => setConfirmOnline(null)}
+      onOk={() => {
+        if (!confirmOnline) return;
+        const { retry } = confirmOnline;
+        setConfirmOnline(null);
+        void send({ confirmed: true, retry });
+      }}
+    >
+      <p>{onlineProfile?.display_name} · {displayedModel}</p>
+      <p style={{ overflowWrap: "anywhere" }}>{onlineProfile?.base_url}/chat/completions</p>
+      <p>确认后，此会话可以向该服务发送本轮文字，可能产生费用。携带本会话历史需要单独开启。</p>
+    </Modal>
+    <Modal
+      open={confirmHistory && !!historyScope}
+      title="向在线服务发送本会话历史？"
+      okText="允许携带历史"
+      cancelText="取消"
+      onCancel={() => setConfirmHistory(false)}
+      onOk={() => setHistoryPermission(true)}
+    >
+      <p style={{ overflowWrap: "anywhere" }}>{onlineProfile?.display_name} · {onlineProfile?.base_url}</p>
+      <p>开启后，每轮会发送本会话最近已完成的纯文本问答，最多 8 轮、合计 12 KB。换用同一服务的其他模型时继续生效。</p>
+      <p>授权只用于当前标签页中的这个会话，可随时关闭。附件、知识库、记忆和工具结果保留在本机。</p>
+    </Modal>
     <Modal
       open={!!renaming}
       title="重命名会话"

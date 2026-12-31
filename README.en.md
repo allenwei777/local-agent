@@ -45,9 +45,11 @@
 
 ## Why
 
-Model inference, conversations, knowledge bases, and tool execution all stay on your machine.
+Chat and knowledge retrieval run locally.
 Answers include citations that jump back to the source, and execution records are kept separate from
-model explanations. There is no cloud API, telemetry, or contribution-rate collection.
+model explanations. There is no telemetry or contribution-rate collection.
+
+[Provider settings](docs/chat-providers.md) support personal keys for SiliconFlow or a custom compatible endpoint. Keys entered in the UI last for the process lifetime by default. On macOS and Windows you can opt in to local system credential storage and restore them on restart. The backend also accepts credentials injected at startup. Chat defaults to Ollama. Online chat sends the current text turn by default. Switch models within the same provider and opt in to include recent completed turns. Users can also request model discovery or a connection check with the fixed text `Reply OK`.
 
 The first release is a single-user, single-machine developer product, not a multi-user production service.
 
@@ -71,7 +73,7 @@ The first release is a single-user, single-machine developer product, not a mult
 ## Quick start
 
 Prerequisites: Python 3.11–3.14, Node 20.19+ / 22.12+, and official Ollama.
-Downloading dependencies and weights requires network; after installation, application requests stay local.
+After downloading dependencies and weights, local chat works offline.
 
 **1. Install**
 
