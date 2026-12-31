@@ -4,7 +4,7 @@
 
 - Python 3.11–3.14. CI runs the backend matrix on 3.11 / 3.12 / 3.14; local setup and
   tests were validated on 3.14.
-- Node **20.19+ or 22.12+** (Vite 7), npm.
+- Node **22 (at least 22.12) or 24 LTS** (Vite 8 and Vitest 5), npm.
 - Ollama installed separately and running locally. Only installed local chat
   models are accepted; cloud stubs and embedding-only models are blocked.
 

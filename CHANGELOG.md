@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Frontend tooling
+
+- Upgrade to Vite 8 and Vitest 5 and preserve the React, math, and highlighting bundles with Rolldown's chunk groups. Use Node 22 (at least 22.12) or Node 24 LTS to run the frontend checks.
+
 ### Model services
 - Added local provider profiles with user-supplied in-memory keys, a SiliconFlow preset and custom OpenAI-compatible endpoints. Manual model discovery and confirmed fixed-text streaming checks are optional. Workbench chat defaults to Ollama and supports confirmed text requests to user-configured online models, with local SSE history and provider-bound conversations.
 

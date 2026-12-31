@@ -72,7 +72,7 @@ The first release is a single-user, single-machine developer product, not a mult
 
 ## Quick start
 
-Prerequisites: Python 3.11–3.14, Node 20.19+ / 22.12+, and official Ollama.
+Prerequisites: Python 3.11–3.14, Node 22 (at least 22.12) or 24 LTS, and official Ollama.
 After downloading dependencies and weights, local chat works offline.
 
 **1. Install**
