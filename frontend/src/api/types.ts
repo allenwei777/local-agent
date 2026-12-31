@@ -30,7 +30,14 @@ export interface ModelList {
   status: "ready" | "unavailable";
   error?: string;
 }
+export interface OnlineTarget {
+  provider_id: string;
+  revision: number;
+  model: string;
+}
+
 export interface Conversation {
+  online_target?: OnlineTarget | null;
   project_id?:string|null;
   conversation_id: string;
   title: string;

@@ -19,26 +19,32 @@ class ChatRepository:
         self._conn = conn
 
     def create_conversation(
-        self, title: str = "New conversation", document_ids: list[str] | None = None
+        self,
+        title: str = "New conversation",
+        document_ids: list[str] | None = None,
+        *,
+        online_target: dict | None = None,
     ) -> str:
         key = uuid.uuid4().hex
         timestamp = now()
         with self._conn:
             self._conn.execute(
-                "INSERT INTO conversations (conversation_id,title,created_at,updated_at,document_ids) "
-                "VALUES (?,?,?,?,?)",
+                "INSERT INTO conversations (conversation_id,title,created_at,updated_at,document_ids,online_target) "
+                "VALUES (?,?,?,?,?,?)",
                 (
                     key,
                     title,
                     timestamp,
                     timestamp,
                     json.dumps(list(dict.fromkeys(document_ids or []))),
+                    json.dumps(online_target) if online_target else None,
                 ),
             )
         return key
 
     def _row(self, row: sqlite3.Row) -> dict:
         data = dict(row)
+        data["online_target"] = json.loads(data["online_target"]) if data["online_target"] else None
         try:
             values = json.loads(data.get("document_ids") or "[]")
         except (TypeError, ValueError):
@@ -105,7 +111,13 @@ class ChatRepository:
             self._conn.execute("DELETE FROM conversations WHERE conversation_id = ?", (key,))
 
     def start_turn(
-        self, key: str, text: str, model: str, image_ids: list[str] | None = None
+        self,
+        key: str,
+        text: str,
+        model: str,
+        image_ids: list[str] | None = None,
+        *,
+        online_target: dict | None = None,
     ) -> int:
         timestamp = now()
         stored_images = json.dumps(list(dict.fromkeys(image_ids or [])))
@@ -121,10 +133,44 @@ class ChatRepository:
                 (key, timestamp, model),
             )
             self._conn.execute(
-                "UPDATE conversations SET updated_at = ? WHERE conversation_id = ?",
-                (timestamp, key),
+                "UPDATE conversations SET updated_at = ?, "
+                "online_target = COALESCE(?, online_target) WHERE conversation_id = ?",
+                (timestamp, json.dumps(online_target) if online_target else None, key),
             )
         return int(cursor.lastrowid)
+
+    def online_history(self, key: str) -> list[dict[str, str]]:
+        """Return recent, complete plain-text turns after the route verifies ownership."""
+        rows = self._conn.execute(
+            "SELECT role, content, status, image_ids, memory_ids, citations "
+            "FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 48",
+            (key,),
+        ).fetchall()
+        pairs = []
+        remaining = 12_000
+        for assistant, user in zip(rows[::2], rows[1::2], strict=False):
+            if assistant["role"] != "assistant" or user["role"] != "user":
+                break
+            if any(
+                item["status"] != "complete"
+                or not item["content"].strip()
+                or any(
+                    item[field] not in (None, "", "[]")
+                    for field in ("image_ids", "memory_ids", "citations")
+                )
+                for item in (user, assistant)
+            ):
+                continue
+            size = sum(len(item["content"].encode("utf-8")) for item in (user, assistant))
+            if size > remaining or len(pairs) == 8:
+                break
+            pairs.append((user, assistant))
+            remaining -= size
+        return [
+            {"role": item["role"], "content": item["content"]}
+            for pair in reversed(pairs)
+            for item in pair
+        ]
 
     def finish(
         self,

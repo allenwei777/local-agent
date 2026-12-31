@@ -1,0 +1,42 @@
+.providers {height:100%; width:100%; overflow:auto; padding:clamp(18px,4vw,50px); color:var(--ink)}
+.providers-inner {max-width:960px; margin:auto}
+.providers h1 {font-size:24px}
+.providers h2 {font-size:18px}
+.providers h3 {font-size:15px}
+.providers p,.providers small,.provider-row span {color:#606d80; font-size:13px; line-height:1.65; overflow-wrap:anywhere}
+.providers p {margin:8px 0 16px}
+.providers-grid {display:grid; grid-template-columns: minmax(164px, 24%) 1fr; gap:30px; border-top:1px solid var(--line); margin-top:24px; padding-top:24px}
+.provider-row {display:grid; text-align:left; width:100%; padding:12px; border:none; background:white; margin-top:8px; border-radius:9px; color:inherit; cursor:pointer; overflow-wrap:anywhere}
+.provider-row[aria-pressed=true] {background:#eff4ff; color:#285abc}
+.provider-row:hover {background:#f5f6f9}
+.providers article {min-width:0; display:flex; flex-direction:column; gap:10px; padding-left:28px; border-left:1px solid var(--line)}
+@media(max-width:900px){
+ .providers-grid {grid-template-columns:minmax(0,1fr);gap:18px}
+ .providers article {border:none;padding:0}
+}
+.provider-local {display:grid; gap:5px; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--line)}
+.providers .ant-select-selection-item {max-width:100%}
+.providers aside,.providers .ant-select {min-width:0}
+.providers .ant-radio-group {display:flex; gap:6px; flex-wrap:wrap}
+@media(max-height:800px) {
+ .providers {padding-block:22px}
+ .providers-grid {margin-top:14px; padding-top:16px}
+ .providers article {gap:7px}
+ .providers p {margin:6px 0 10px}
+}
+.provider-free {display:inline-block; margin-right:7px; padding:0 6px; border-radius:5px; background:#e2f7eb; color:#126638; font-size:12px; line-height:19px; vertical-align:middle}
+.providers h3 {margin:0}
+.providers article .row-gap {flex-wrap:wrap}
+.probe-status {border-radius:8px;background:#eff4ff;color:#284892;padding:10px 12px;line-height:1.75;font-size:13px;overflow-wrap:anywhere}
+.probe-status.failed {color:#a12a20;background:#fff2f0}
+.probe-status.passed {color:#156249;background:#eefaf4}
+.provider-heading h2 {margin:0;overflow-wrap:anywhere}
+.provider-section {border-top:1px solid var(--line);padding:18px 0 8px}
+.provider-form {display:grid;gap:10px;min-width:0}
+.provider-form>label {font-weight:500}
+.provider-form>p {margin:0}
+.provider-form .provider-link {justify-self:start;padding-inline:0}
+.provider-actions {row-gap:8px}
+.provider-models {display:flex;flex-wrap:wrap;gap:8px}
+.provider-models .ant-tag {white-space:normal;overflow-wrap:anywhere;margin:0;padding:4px 8px}
+.provider-test-controls .ant-select {flex:1;min-width:min(100%,200px)}

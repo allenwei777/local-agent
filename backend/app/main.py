@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.agent.executor import Executor
 from app.agent.toolbox import Tools
 from app.browser_bridge import EXTENSION_ORIGIN, BrowserBridge
+from app.chat_providers import ChatProviders
 from app.config import Settings, get_settings
 from app.images import ImageStore
 from app.jobs import JobService
@@ -28,6 +29,7 @@ from app.precheck_worker_lock import PrecheckWorkerLock
 from app.precheck_workflow import Workflow, make_workflow_router
 from app.routes import (
     browser,
+    chat_providers,
     chats,
     documents,
     images,
@@ -43,8 +45,10 @@ from app.routes.precheck_rule_authoring import make_router as make_precheck_rule
 from app.routes.precheck_rule_sets import make_router as make_precheck_rule_sets_router
 from app.rule_studio_service import RuleStudioService
 from app.store.browser import BrowserPairingStore
+from app.store.chat_providers import ChatProviderRepository
 from app.store.chats import ChatRepository
 from app.store.db import get_connection
+from app.store.device_credentials import platform_credential_store
 from app.store.documents import DocumentRepository
 from app.store.jobs import JobRepository
 from app.store.memories import MemoryRepository
@@ -78,6 +82,10 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         app.state.chat_repo = ChatRepository(conn)
         app.state.chat_image_store = ImageStore(conn, config)
         app.state.chat_model = chat_model or OllamaChatModel(config)
+        app.state.chat_providers = ChatProviders(
+            ChatProviderRepository(conn), config.local_agent_provider_credentials,
+            platform_credential_store(),
+        )
         app.state.chat_lock = asyncio.Lock()
         app.state.active_conversation = None
         app.state.knowledge = KnowledgeService(
@@ -127,6 +135,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         try:
             yield
         finally:
+            app.state.chat_providers.close()
             lock_obj = getattr(app.state, "precheck_worker_lock", None)
             if lock_obj is not None:
                 lock_obj.release()
@@ -158,6 +167,11 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
             f"http://127.0.0.1:{config.backend_port}",
         }
         extension = bool(EXTENSION_ORIGIN.fullmatch(origin or ""))
+        provider_settings = request.url.path.startswith(chat_providers.PREFIX)
+        if provider_settings and request.method != "GET" and origin not in allowed:
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse({"detail": "请从本地工作台管理模型服务"}, status_code=403)
         if (
             request.url.path.startswith("/api/browser/")
             and request.method in {"POST", "DELETE"}
@@ -193,11 +207,12 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
         if extension and bridge_path:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Vary"] = "Origin"
-        if request.url.path.startswith("/api/browser/"):
+        if request.url.path.startswith("/api/browser/") or provider_settings:
             response.headers["Cache-Control"] = "no-store"
         return response
 
     app.include_router(models.router)
+    app.include_router(chat_providers.router)
     app.include_router(chats.router)
     app.include_router(images.router)
     app.include_router(documents.router)
@@ -262,7 +277,7 @@ def create_app(settings: Settings | None = None, chat_model=None) -> FastAPI:
 
         @app.get("/{route:path}", include_in_schema=False)
         async def web(route: str):
-            if route not in {"", "documents", "runs", "jobs", "terminal", "browser", "memory", "precheck", "rules"}:
+            if route not in {"", "documents", "runs", "jobs", "terminal", "browser", "memory", "precheck", "rules", "providers"}:
                 raise HTTPException(404, "Not found")
             return FileResponse(dist / "index.html")
 
