@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>local-agent — 本地优先的开源 RAG + Agent 工作台</title>
-  <meta name="description" content="local-agent 是本地优先、运行时无需云 API 的开源 RAG + Agent 工作台。Qwen4 MoE + NVFP4 + Ollama/MLX，FastAPI + React/Ant Design + SQLite/LanceDB。" />
+  <meta name="description" content="local-agent 是本地优先的开源 RAG + Agent 工作台。默认使用本机 Ollama，也可用自己的 API Key 接入硅基流动及 OpenAI 兼容服务。" />
   <meta name="theme-color" content="#101010" />
   <script>
     (function () {
@@ -38,6 +38,7 @@
       </a>
       <nav class="nav" id="site-nav" aria-label="主导航">
         <a class="active" href="index.html"><span class="lang-zh">概览</span><span class="lang-en">Overview</span></a>
+        <a href="#model-services"><span class="lang-zh">模型服务</span><span class="lang-en">Model services</span></a>
         <a href="#architecture"><span class="lang-zh">架构</span><span class="lang-en">Architecture</span></a>
         <a href="#stack"><span class="lang-zh">技术栈</span><span class="lang-en">Stack</span></a>
         <a href="stack.html"><span class="lang-zh">全链路</span><span class="lang-en">Full stack</span></a>
@@ -72,15 +73,16 @@
           <div class="announce lang-en"><span class="dot"></span>v0.1.0-alpha.2 · Developer Alpha · MIT</div>
           <h1>local-agent</h1>
           <div class="lang-zh">
-            <p class="hero-tagline">本地优先、运行时无需云 API 的开源 RAG + Agent 工作台</p>
+            <p class="hero-tagline">本地优先的开源 RAG + Agent 工作台</p>
             <p class="lead">
-              聊天、资料知识库、带来源回答与受控工具执行，全部运行在自己的电脑上。
+              默认用本机 Ollama 聊天、查知识库和运行工具。需要在线模型时，可用自己的 API Key 接入硅基流动或 OpenAI 兼容服务。
               主力配置采用 Qwen4-35B-A3B（NVFP4）与 Apple MLX/Metal 100% GPU 卸载，
               后端 FastAPI + SQLite，前端 React + Ant Design。
             </p>
             <div class="hero-actions">
               <a class="btn primary" href="stack.html">查看完整技术栈 →</a>
               <a class="btn" href="#quickstart">快速开始</a>
+              <a class="btn ghost" href="#model-services">模型服务</a>
               <a class="btn ghost" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
             </div>
             <div class="hero-meta">
@@ -92,15 +94,16 @@
             </div>
           </div>
           <div class="lang-en">
-            <p class="hero-tagline">A local-first, open-source RAG + Agent workbench that runs without cloud APIs at runtime</p>
+            <p class="hero-tagline">A local-first, open-source RAG and agent workbench</p>
             <p class="lead">
-              Chat, document knowledge bases, sourced answers, and controlled tool execution all run on your own computer.
+              Chat, knowledge retrieval, and tools run locally by default with Ollama. Use your own API key to connect SiliconFlow or an OpenAI-compatible service for online chat.
               The reference setup uses Qwen4-35B-A3B (NVFP4) with Apple MLX/Metal 100% GPU offload,
               a FastAPI + SQLite backend, and a React + Ant Design frontend.
             </p>
             <div class="hero-actions">
               <a class="btn primary" href="stack.html">View full stack →</a>
               <a class="btn" href="#quickstart">Quick start</a>
+              <a class="btn ghost" href="#model-services">Model services</a>
               <a class="btn ghost" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub repo ↗</a>
             </div>
             <div class="hero-meta">
@@ -142,8 +145,9 @@
             <span><span class="lang-zh">安全上下文 · 单请求单并发</span><span class="lang-en">Safe context length · single request, single concurrency</span></span>
           </div>
           <div class="stat-item">
-            <b>0<small><span class="lang-zh">云 API</span><span class="lang-en">cloud APIs</span></small></b>
-            <span><span class="lang-zh">运行时完全本机 · 无遥测</span><span class="lang-en">Fully local runtime · no telemetry</span></span>
+            <b class="lang-zh">本地优先</b>
+            <b class="lang-en">Local first</b>
+            <span><span class="lang-zh">本机推理默认启用，在线服务可选</span><span class="lang-en">Local inference by default, optional online chat</span></span>
           </div>
         </div>
       </div>
@@ -154,14 +158,14 @@
         <div class="section-head">
           <span class="num">01 · WHY</span>
           <h2>为什么是 local-agent</h2>
-          <p>模型推理、会话、知识库和工具执行都在本机完成；回答附可回跳的来源，执行记录与模型解释分开。没有云 API、遥测或贡献率采集。</p>
+          <p>本机聊天可离线使用。回答附可回跳的来源，执行记录与模型解释分开。会话和知识库存储在自己的电脑上。</p>
         </div>
         <div class="bento-grid">
           <article class="bento-card">
             <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg></div>
             <div class="mono-tag">Local-first</div>
-            <h4>数据不出本机</h4>
-            <p>模型、向量、会话与文件都存在本机；服务只监听 127.0.0.1，运行时没有云 API 依赖。</p>
+            <h4>本机运行与存储</h4>
+            <p>Ollama 聊天、嵌入、知识库、项目记忆与工具都在本机运行，工作台只监听 127.0.0.1。</p>
           </article>
           <article class="bento-card">
             <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg></div>
@@ -187,14 +191,14 @@
         <div class="section-head">
           <span class="num">01 · WHY</span>
           <h2>Why local-agent</h2>
-          <p>Model inference, conversations, knowledge bases, and tool execution all stay on your machine. Answers carry citations that jump back to sources, and execution records stay separate from model explanations. No cloud API, telemetry, or contribution-rate collection.</p>
+          <p>Local chat works offline. Answers carry citations that jump back to their sources, and execution records stay separate from model explanations. Conversation and knowledge base data is stored on your machine.</p>
         </div>
         <div class="bento-grid">
           <article class="bento-card">
             <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M8 19h8M12 16v3M9 9h6M9 12h4" /></svg></div>
             <div class="mono-tag">Local-first</div>
-            <h4>Data never leaves your machine</h4>
-            <p>Models, vectors, conversations, and files all stay local; the service binds to 127.0.0.1 only and has no cloud API dependency at runtime.</p>
+            <h4>Local inference and storage</h4>
+            <p>Ollama chat, embeddings, knowledge retrieval, project memory, and tools run locally. The workbench listens on 127.0.0.1.</p>
           </article>
           <article class="bento-card">
             <div class="bento-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.6 7" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.2-1.2" /></svg></div>
@@ -214,6 +218,65 @@
             <h4>Clear security boundaries</h4>
             <p>Chat and task-center tools are read-only; shells go through the separately confirmed AI terminal, with the no-sandbox risk stated up front.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="model-services">
+      <div class="wrap lang-zh">
+        <div class="section-head">
+          <h2>默认本机推理，按需接入在线模型</h2>
+          <p>开发版的「模型服务」可以添加硅基流动或自定义 OpenAI 兼容地址。使用自己的 API Key，保存要在对话中选择的模型。</p>
+        </div>
+        <div class="bento-grid">
+          <article class="bento-card">
+            <h4>在对话里选模型</h4>
+            <p>首次发送前确认服务地址。同一服务里的模型可以在原会话中切换，每轮保留实际使用的模型。</p>
+          </article>
+          <article class="bento-card">
+            <h4>控制发送范围</h4>
+            <p>在线聊天默认只发本轮文字。可单独授权携带近期已完成的问答。附件、知识库、记忆和工具结果留在本机。</p>
+          </article>
+          <article class="bento-card">
+            <h4>将密钥保存在此设备</h4>
+            <p>默认在本次运行期间有效。macOS 和 Windows 可以选择保存到系统凭据库，重启后恢复。</p>
+          </article>
+          <article class="bento-card">
+            <h4>按需测试连接</h4>
+            <p>手动添加模型，或从服务商获取列表。需要排查时，可单独发送一条固定测试消息。</p>
+          </article>
+        </div>
+        <div class="boundary">
+          <span>在线对话支持纯文本，由所选服务商处理请求。</span>
+          <a href="https://github.com/allenwei777/local-agent/blob/main/docs/chat-providers.md">阅读模型服务配置指南 →</a>
+        </div>
+      </div>
+      <div class="wrap lang-en">
+        <div class="section-head">
+          <h2>Local inference by default, online models when needed</h2>
+          <p>The development build connects to SiliconFlow or a custom OpenAI-compatible endpoint. Bring your own API key and choose which models to show in chat.</p>
+        </div>
+        <div class="bento-grid">
+          <article class="bento-card">
+            <h4>Choose a model in chat</h4>
+            <p>Confirm the destination before the first message. Switch between models from the same provider in one conversation. Each turn records the model it used.</p>
+          </article>
+          <article class="bento-card">
+            <h4>Control what gets sent</h4>
+            <p>Online chat sends the current text by default. Opt in to include recent completed turns. Attachments, knowledge, memory, and tool results stay local.</p>
+          </article>
+          <article class="bento-card">
+            <h4>Keep your key on this device</h4>
+            <p>Keys stay in memory by default. On macOS and Windows, opt in to system credential storage to restore the key on restart.</p>
+          </article>
+          <article class="bento-card">
+            <h4>Test a connection when needed</h4>
+            <p>Add models manually or fetch a list from your provider. For troubleshooting, send a separate fixed-text test message.</p>
+          </article>
+        </div>
+        <div class="boundary">
+          <span>Online conversations support text. The selected provider handles those requests.</span>
+          <a href="https://github.com/allenwei777/local-agent/blob/main/docs/chat-providers.md">Read the provider setup guide →</a>
         </div>
       </div>
     </section>
@@ -265,7 +328,7 @@
           </div>
         </div>
         <div class="chain-banner">
-          <span><strong>安全链路：</strong>仅监听本机 → 禁用云端 → 启动前体检 → 运行期看门狗 → 异常自动卸载模型</span>
+          <span><strong>安全链路：</strong>仅监听本机 → 禁用 Ollama Cloud → 启动前体检 → 运行期看门狗 → 异常自动卸载模型</span>
           <a href="stack.html#deploy-security">查看部署安全细节 →</a>
         </div>
       </div>
@@ -315,7 +378,7 @@
           </div>
         </div>
         <div class="chain-banner">
-          <span><strong>Safety chain:</strong> loopback only → cloud disabled → startup preflight → runtime watchdog → auto-unload on anomaly</span>
+          <span><strong>Safety chain:</strong> loopback only → Ollama Cloud disabled → startup preflight → runtime watchdog → auto-unload on anomaly</span>
           <a href="stack.html#deploy-security">See deployment safety details →</a>
         </div>
       </div>
@@ -350,7 +413,7 @@
           <article class="stack-card">
             <span class="tag">Deployment safety</span>
             <h3>本机守护链路</h3>
-            <p>loopback 监听、禁用云、启动体检与运行期看门狗，异常自动卸载模型。</p>
+            <p>loopback 监听、禁用 Ollama Cloud、启动体检与运行期看门狗，异常自动卸载模型。</p>
             <ul class="tag-list"><li>OLLAMA_NO_CLOUD=1</li><li>内存空闲 &lt;10% 卸载</li><li>swap 增量 &gt;8GB</li><li>单 LLM 驻留</li></ul>
           </article>
         </div>
@@ -387,7 +450,7 @@
           <article class="stack-card">
             <span class="tag">Deployment safety</span>
             <h3>Local guard chain</h3>
-            <p>Loopback binding, cloud disabled, startup preflight, and a runtime watchdog that auto-unloads on anomaly.</p>
+            <p>Loopback binding, Ollama Cloud disabled, startup preflight, and a runtime watchdog that auto-unloads on anomaly.</p>
             <ul class="tag-list"><li>OLLAMA_NO_CLOUD=1</li><li>memory free &lt;10% unload</li><li>swap delta &gt;8GB</li><li>single LLM resident</li></ul>
           </article>
         </div>
@@ -407,7 +470,7 @@
         </div>
         <div class="pipeline">
           <article class="pipeline-step"><span class="step-num">01</span><h4>只监听本机</h4><p><code>OLLAMA_HOST=127.0.0.1:11434</code>，FastAPI 只绑定 127.0.0.1；不暴露公网。</p></article>
-          <article class="pipeline-step"><span class="step-num">02</span><h4>禁用云端模型</h4><p><code>OLLAMA_NO_CLOUD=1</code> 与 <code>server.json</code> 中 <code>disable_ollama_cloud: true</code> 双保险。</p></article>
+          <article class="pipeline-step"><span class="step-num">02</span><h4>禁用 Ollama Cloud</h4><p><code>OLLAMA_NO_CLOUD=1</code> 与 <code>server.json</code> 中 <code>disable_ollama_cloud: true</code> 双保险。</p></article>
           <article class="pipeline-step"><span class="step-num">03</span><h4>启动前体检</h4><p><code>ollama-safe-start.sh</code> 确认端口空闲、内存空闲 ≥30% 后再启动服务。</p></article>
           <article class="pipeline-step"><span class="step-num">04</span><h4>运行期看门狗</h4><p>每 3 秒检查内存空闲 &lt;10%、swap 增量 &gt;8GB、模型体积 &gt;36GB、LLM 数量 &gt;1，命中即 <code>ollama stop</code>。</p></article>
           <article class="pipeline-step"><span class="step-num">05</span><h4>单 LLM 驻留与切换</h4><p><code>qwen4-ctl.sh</code> 管理 use qwen4 / use qwen3 / stop / status / guard-test；qwen3 作为轻量备胎，bge-m3 负责检索。</p></article>
@@ -426,7 +489,7 @@
         </div>
         <div class="pipeline">
           <article class="pipeline-step"><span class="step-num">01</span><h4>Loopback only</h4><p><code>OLLAMA_HOST=127.0.0.1:11434</code>; FastAPI binds to 127.0.0.1 only, never the public network.</p></article>
-          <article class="pipeline-step"><span class="step-num">02</span><h4>Cloud models disabled</h4><p><code>OLLAMA_NO_CLOUD=1</code> plus <code>disable_ollama_cloud: true</code> in <code>server.json</code>.</p></article>
+          <article class="pipeline-step"><span class="step-num">02</span><h4>Disable Ollama Cloud</h4><p><code>OLLAMA_NO_CLOUD=1</code> plus <code>disable_ollama_cloud: true</code> in <code>server.json</code>.</p></article>
           <article class="pipeline-step"><span class="step-num">03</span><h4>Startup preflight</h4><p><code>ollama-safe-start.sh</code> checks that the port is free and memory free ≥30% before starting.</p></article>
           <article class="pipeline-step"><span class="step-num">04</span><h4>Runtime watchdog</h4><p>Every 3s: memory free &lt;10%, swap delta &gt;8GB, model size &gt;36GB, or LLM count &gt;1 triggers <code>ollama stop</code>.</p></article>
           <article class="pipeline-step"><span class="step-num">05</span><h4>Single LLM resident and switching</h4><p><code>qwen4-ctl.sh</code> handles use qwen4 / use qwen3 / stop / status / guard-test; qwen3 is the lightweight fallback, bge-m3 handles retrieval.</p></article>
@@ -444,7 +507,7 @@
         <div class="section-head">
           <span class="num">05 · Quick start</span>
           <h2>三分钟，本机跑起来</h2>
-          <p>前置：Python 3.11–3.14、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网；安装后的应用请求走本机。</p>
+          <p>前置：Python 3.11–3.14、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网。安装后可离线使用本地聊天。</p>
         </div>
         <div class="qs-grid">
           <div class="code-card">
@@ -474,7 +537,7 @@ bash scripts/start.sh
         <div class="section-head">
           <span class="num">05 · Quick start</span>
           <h2>Running locally in three minutes</h2>
-          <p>Prerequisites: Python 3.11–3.14, Node 20.19+ / 22.12+, official Ollama. Downloading dependencies and weights needs network; after installation, application requests stay local.</p>
+          <p>Prerequisites: Python 3.11–3.14, Node 20.19+ / 22.12+, official Ollama. Downloading dependencies and model weights requires internet access. Local chat works offline after installation.</p>
         </div>
         <div class="qs-grid">
           <div class="code-card">
@@ -508,7 +571,7 @@ bash scripts/start.sh
           <div>
             <span class="kicker">Get started</span>
             <h2>把 AI 工作台搬回你自己的电脑</h2>
-            <p>MIT 开源、单机单人、运行时无云 API。克隆仓库，几分钟内跑起你的本地 RAG + Agent 工作台。</p>
+            <p>MIT 开源，面向单人单机。克隆仓库，在自己的电脑上运行 RAG + Agent 工作台。</p>
           </div>
           <div class="cta-actions">
             <a class="btn primary" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
@@ -522,7 +585,7 @@ bash scripts/start.sh
           <div>
             <span class="kicker">Get started</span>
             <h2>Bring your AI workbench back to your own machine</h2>
-            <p>MIT-licensed, single-user, no cloud APIs at runtime. Clone the repo and run your local RAG + Agent workbench in minutes.</p>
+            <p>MIT-licensed and designed for one user. Clone the repo to run your RAG and agent workbench on your own machine.</p>
           </div>
           <div class="cta-actions">
             <a class="btn primary" href="https://github.com/allenwei777/local-agent" target="_blank" rel="noopener">GitHub repo ↗</a>
