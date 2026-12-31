@@ -1,4 +1,4 @@
-import type { StreamEvent } from "./types";
+import type { OnlineTarget, StreamEvent } from "./types";
 import { responseError } from "./client";
 
 /** Incremental UTF-8 SSE reader with cancellation, CRLF and EOF validation. */
@@ -45,7 +45,24 @@ export async function streamChat(
   body: { project_id?:string|null;use_memory?:boolean;exclude_memory_ids?:string[]; reasoning?: boolean; reasoning_effort?: "off"|"low"|"high"|"xhigh"; max_output_tokens?: number; top_k?: number; top_p?: number; sampling_top_k?: number; repeat_penalty?: number; seed?: number; message: string; model: string; conversation_id?: string | null; use_knowledge_base?: boolean; temperature?: number; mode?: "auto"|"chat"|"knowledge"|"agent"; document_ids?: string[]; image_ids?: string[] },
   onEvent: (event: StreamEvent) => void, signal: AbortSignal,
 ): Promise<void> {
-  const response = await fetch("/api/chats/stream", {
+  return requestStream("/api/chats/stream", body, onEvent, signal);
+}
+
+export function streamOnlineChat(
+  target: OnlineTarget, message: string, conversationId: string | null,
+  onEvent: (event: StreamEvent) => void, signal: AbortSignal, includeHistory = false,
+): Promise<void> {
+  return requestStream("/api/chat/providers/" + encodeURIComponent(target.provider_id) + "/stream", {
+    expected_revision: target.revision, model: target.model, message,
+    conversation_id: conversationId, confirmed: true,
+    ...(includeHistory ? { include_history: true } : {}),
+  }, onEvent, signal);
+}
+
+async function requestStream(
+  path: string, body: object, onEvent: (event: StreamEvent) => void, signal: AbortSignal,
+) {
+  const response = await fetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), signal,
   });

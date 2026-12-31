@@ -78,6 +78,8 @@ def get_connection(settings: Settings) -> sqlite3.Connection:
         conn.execute(
             "ALTER TABLE conversations ADD COLUMN document_ids TEXT NOT NULL DEFAULT '[]'"
         )
+    if "online_target" not in columns:
+        conn.execute("ALTER TABLE conversations ADD COLUMN online_target TEXT")
     for table, additions in {
         "documents": {
             "status": "TEXT NOT NULL DEFAULT 'pending'",

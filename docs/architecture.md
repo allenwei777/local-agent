@@ -11,6 +11,14 @@ features. The application is not a multi-tenant service or a security sandbox.
   nested rule authoring, terminal, browser reader, project memory, background jobs and
   execution history; chat supports Markdown/math/code rendering and vision images.
 - FastAPI: loopback API, SSE chat, packaged static Web UI and local admin-independent jobs.
+- [Chat provider settings](chat-providers.md) persist locally and support explicit connection checks.
+  The main SQLite database holds non-secret profiles in `chat_providers`. Bearer
+  keys can come from an explicit UI write, the user's launch environment, or
+  the system credential store on macOS and Windows. The settings page can fetch
+  the model list or send a fixed text test with a 64-token output budget. The chat page can select an
+  external model explicitly. Its SSE route sends the current text by default and can
+  include bounded completed turns when authorized. Conversations bind the provider
+  and revision, while individual turns record the model.
 - `ollama_client.py`: installed-model validation, streaming chat with optional thinking
   levels, structured tool decisions and dense embedding calls to local Ollama only.
 - `knowledge.py` + `ingest/chunker.py`: upload validation for text/code/structured/Office/PDF
@@ -165,11 +173,14 @@ verification passed/failed. See [quality report](quality-acceptance-report.md).
 
 ## Offline and capability boundary
 
-Dependencies and weights are downloaded separately while online. Runtime model
-calls ignore environment proxies, reject non-loopback endpoints and cloud model
-stubs. The UI bundles assets locally and does not execute model HTML or load
-remote images. There are no cloud inference APIs, enterprise resources, telemetry
-or contribution collectors in the project.
+Dependencies and weights are downloaded separately while online. The Ollama client
+uses loopback and ignores environment proxies. The local chat validator rejects
+cloud stubs. The configured online endpoint receives explicit model discovery,
+connection tests and online chat requests. Online chat sends the current text and
+may include completed turns from that conversation after separate consent. Workbench
+documents, images, project memory and tool results remain local.
+The UI bundles assets locally and blocks remote images in chat.
+The application has no telemetry or contribution collectors.
 
 Diagnostic adapters use public, fixed read-only code, no shell or sudo; port
 lookup is limited to current-user-visible TCP listeners. Machine results and

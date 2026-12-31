@@ -76,6 +76,8 @@ async def get_chat(key: str, request: Request) -> dict:
     conversation = repo.get(key)
     if not conversation:
         raise HTTPException(404, "Conversation not found.")
+    if conversation["online_target"]:
+        return {"conversation": conversation, "messages": repo.messages(key)}
     conversation["project_id"] = request.app.state.memories.conversation_project(key)
     document_ids = conversation.get("document_ids") or []
     conversation["documents"] = [
@@ -104,8 +106,11 @@ async def chat_context_usage(
     max_output: int | None = None,
 ):
     state = request.app.state
-    if not state.chat_repo.get(key):
+    conversation = state.chat_repo.get(key)
+    if not conversation:
         raise HTTPException(404, "Conversation not found")
+    if conversation["online_target"]:
+        raise HTTPException(409, "在线对话每轮只发送本次消息")
     history = state.chat_repo.history(key)
     level = resolve_effort(reasoning, effort)
     output = output_budget_for(
@@ -199,8 +204,12 @@ async def stream_chat(request: Request, body: ChatRequest) -> StreamingResponse:
     repo = state.chat_repo
     try:
         key = body.conversation_id
-        if key and not repo.get(key):
-            raise HTTPException(404, "Conversation not found.")
+        if key:
+            conversation = repo.get(key)
+            if not conversation:
+                raise HTTPException(404, "Conversation not found.")
+            if conversation["online_target"]:
+                raise HTTPException(409, "在线会话不能切换到本机模型，请新开对话")
         project = state.memories.conversation_project(key) if key else body.project_id
         if key and body.project_id and body.project_id != project:
             raise HTTPException(409, "已有会话不能悄然切换项目，请新开对话")

@@ -1,5 +1,18 @@
 # Roadmap
 
+## User-configured chat providers
+
+The [delivery plan and configuration contract](chat-providers.md) cover text chat only.
+
+- [x] 1. Offline profile management, per-provider in-memory credentials and local-only chat guard.
+- [x] 2. Settings UI, optional model discovery and an explicit fixed-text streaming test.
+- [x] 3. Chat model selector, current-message-only chat, destination consent and conversation ownership.
+- [x] 4. Session recovery, isolated drafts, persistent credential options and error recovery.
+- [x] 5a. Local-only regression, simulated provider interoperability, and release documentation.
+- [x] 5b. Maintainer smoke check against live SiliconFlow for the basic text path.
+- [ ] Real custom gateway interoperability when a gateway is available.
+- [x] Switch models within the same online conversation with destination-bound opt-in history. See the [verification record](chat-providers.md).
+
 ## Current workbench and reliability follow-up
 - [x] Single sidebar, central chat/terminal and right question/context inspector.
 - [x] Terminal rename/delete and current-view question anchors.

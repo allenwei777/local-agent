@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import { Button, Menu, Tooltip } from "antd";
 import {
   AuditOutlined,
+  ApiOutlined,
   BookOutlined,
   CodeOutlined,
   DatabaseOutlined,
@@ -23,6 +24,7 @@ import TerminalPage from "./pages/TerminalPage";
 import BrowserPage from "./pages/BrowserPage";
 import MemoryPage from "./pages/MemoryPage";
 import PrecheckPage from "./pages/PrecheckPage";
+import ProvidersPage from "./pages/ProvidersPage";
 
 const NAV: MenuProps["items"] = [
   { key: "/", icon: <MessageOutlined />, label: "对话" },
@@ -33,6 +35,7 @@ const NAV: MenuProps["items"] = [
   { key: "/memory", icon: <BookOutlined />, label: "项目记忆" },
   { key: "/jobs", icon: <UnorderedListOutlined />, label: "任务中心" },
   { key: "/runs", icon: <HistoryOutlined />, label: "执行记录" },
+  { key: "/providers", icon: <ApiOutlined />, label: "模型服务" },
 ];
 
 const TITLES: Record<string, string> = {
@@ -44,6 +47,7 @@ const TITLES: Record<string, string> = {
   "/memory": "项目记忆",
   "/jobs": "任务中心",
   "/runs": "执行记录",
+  "/providers": "模型服务",
 };
 
 const SIDEBAR_WIDTH_KEY = "local-agent-sidebar-width";
@@ -162,7 +166,7 @@ export default function App() {
             />
           </Tooltip>
         </div>
-        {!collapsed && <span className="brand-sub">本地优先 · 完全离线</span>}
+        {!collapsed && <span className="brand-sub">本地优先 · 离线可用</span>}
         <Menu
           mode="inline"
           inlineCollapsed={collapsed}
@@ -177,7 +181,7 @@ export default function App() {
           {!collapsed && (
             <span className="side-user-text">
               <b>本机</b>
-              <small>离线 · 无需登录</small>
+              <small>无需登录</small>
             </span>
           )}
         </div>
@@ -202,6 +206,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ChatPage />} />
           <Route path="/terminal" element={<TerminalPage />} />
+          <Route path="/providers" element={<ProvidersPage />} />
           <Route path="/browser" element={<BrowserPage />} />
           <Route path="/memory" element={<MemoryPage />} />
           <Route path="/jobs" element={<JobsPage />} />
