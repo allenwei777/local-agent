@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { consumeSSE, streamChat } from "./sse";
+import { consumeSSE, streamChat, streamOnlineChat } from "./sse";
 import type { StreamEvent } from "./types";
 
 function stream(text: string, stride = 1) {
@@ -24,6 +24,52 @@ describe('chat transport failures',()=>{
     const seen:StreamEvent[]=[];
     await expect(streamChat({message:'q',model:'local'},e=>seen.push(e),new AbortController().signal)).rejects.toThrow('before generation completed');
     expect(seen.map(e=>e.type)).toEqual(['meta','token']);
+  });
+});
+
+it("sends only the current online turn to the local backend without fallback", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(stream(
+    'data: {"type":"meta","conversation_id":"online-chat"}\n\n' +
+    'data: {"type":"error","error":"服务限流"}\n\n',
+  )));
+  vi.stubGlobal("fetch", fetchMock);
+  const seen: StreamEvent[] = [];
+  const { signal } = new AbortController();
+  await streamOnlineChat(
+    { provider_id: "online-provider", revision: 2, model: "sample/text" },
+    "本轮合成文字",
+    "online-chat",
+    event => seen.push(event),
+    signal,
+  );
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [path, init] = fetchMock.mock.calls[0];
+  expect(path).toBe("/api/chat/providers/online-provider/stream");
+  expect(init.signal).toBe(signal);
+  expect(JSON.parse(init.body)).toEqual({
+    expected_revision: 2,
+    model: "sample/text",
+    message: "本轮合成文字",
+    conversation_id: "online-chat",
+    confirmed: true,
+  });
+  expect(seen.map(event => event.type)).toEqual(["meta", "error"]);
+});
+
+it("keeps the conversation ID when switching online models with authorized history", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(stream('data: {"type":"done"}\n\n')));
+  vi.stubGlobal("fetch", fetchMock);
+  await streamOnlineChat(
+    { provider_id: "online-provider", revision: 2, model: "sample/second-model" },
+    "接着回答",
+    "existing-online-chat",
+    () => undefined,
+    new AbortController().signal,
+    true,
+  );
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    expected_revision: 2, model: "sample/second-model", message: "接着回答",
+    conversation_id: "existing-online-chat", confirmed: true, include_history: true,
   });
 });
 

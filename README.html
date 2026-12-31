@@ -734,7 +734,7 @@
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="none"/><path d="M8.5 10.5 14 16l-5.5 5.5M16.5 21H24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </span>
-      <span><strong>local-agent</strong><small data-ui="brandSub">本地优先 · 完全离线</small></span>
+      <span><strong>local-agent</strong><small data-ui="brandSub">本地优先 · 离线可用</small></span>
     </a>
 
     <div class="controls">
@@ -778,7 +778,7 @@
       <div class="badges">
         <span class="badge alpha" data-ui="badgeAlpha">开发者 Alpha</span>
         <span class="badge" data-ui="badgeLocal">本地优先</span>
-        <span class="badge" data-ui="badgeCloud">运行时无云 API</span>
+        <span class="badge" data-ui="badgeCloud">无需云 API</span>
         <span class="badge" data-ui="badgeSingle">单机单人</span>
       </div>
       <div class="hero-actions">
@@ -869,7 +869,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-shield" /></svg></div>
             <h3>本地边界</h3>
-            <p>仅 loopback，拒绝云模型；聊天与任务中心的工具只读，无任意 shell/网络/本地路径能力；AI 终端是单独的人工确认执行边界。不加载模型输出中的远端图片；无遥测、无贡献率采集或内部资源。</p>
+            <p>聊天默认使用本机 Ollama。可显式选择在线模型，默认只发送本轮纯文本。同一服务内可以换模型，也可以授权携带最近对话。连接测试使用固定短句 Reply OK，可能计费。聊天与任务中心的工具只读，无任意 shell/网络/本地路径能力；AI 终端是单独的人工确认执行边界。不加载模型输出中的远端图片；无遥测、无贡献率采集或内部资源。</p>
           </article>
         </div>
       </div>
@@ -924,7 +924,7 @@
           <article class="card">
             <div class="card-icon"><svg><use href="#i-shield" /></svg></div>
             <h3>Local boundary</h3>
-            <p>Loopback only; cloud models are rejected. Chat and task-center tools are read-only with no arbitrary shell/network/local-path capability; the AI terminal is a separate human-confirmed execution boundary. Remote images in model output are not loaded; no telemetry, contribution-rate collection, or internal resources.</p>
+            <p>Chat defaults to local Ollama. Online text chat can switch models within the same provider and include recent turns with explicit consent. Provider checks can send a potentially billable Reply OK test. Chat and task-center tools are read-only with no arbitrary shell/network/local-path capability; the AI terminal is a separate human-confirmed execution boundary. Remote images in model output are not loaded; no telemetry, contribution-rate collection, or internal resources.</p>
           </article>
         </div>
       </div>
@@ -1079,7 +1079,7 @@
     <section class="section" id="quickstart" data-section>
       <div class="lang lang-zh">
         <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="快速开始">快速开始</h2></div>
-        <p>前置：Python 3.11–3.14（本机 3.14 测试通过）、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网；安装好后的应用请求走本机。</p>
+        <p>前置：Python 3.11–3.14（本机 3.14 测试通过）、Node 20.19+ / 22.12+、官方 Ollama。下载依赖和权重需要联网。安装后可离线使用本地聊天。</p>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Terminal 1 · 启动本地模型服务</span><button type="button" class="copy">复制</button></div>
           <pre><code>git clone https://github.com/allenwei777/local-agent.git
@@ -1106,7 +1106,7 @@ bash scripts/start.sh</code></pre>
       </div>
       <div class="lang lang-en">
         <div class="sec-head"><span class="sec-num">09</span><h2 data-toc="Quick start">Quick start</h2></div>
-        <p>Prerequisites: Python 3.11–3.14 (tested locally on 3.14), Node 20.19+ / 22.12+, and official Ollama. Downloading dependencies and weights requires network; after installation, application requests stay on the local machine.</p>
+        <p>Prerequisites: Python 3.11–3.14 (tested locally on 3.14), Node 20.19+ / 22.12+, and official Ollama. Downloading dependencies and model weights requires internet access. Local chat works offline after installation.</p>
         <div class="code-card">
           <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="label">Terminal 1 · Start the local model service</span><button type="button" class="copy">Copy</button></div>
           <pre><code>git clone https://github.com/allenwei777/local-agent.git
@@ -1299,7 +1299,7 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre
     var root = document.documentElement;
     var UI = {
       zh: {
-        brandSub: '本地优先 · 完全离线',
+        brandSub: '本地优先 · 离线可用',
         toc: '本页目录',
         theme: '深色',
         themeToLight: '浅色',
@@ -1312,11 +1312,11 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre
         footerNote: '内容与仓库 README.md 同步；English 版见 README.en.md。',
         badgeAlpha: '开发者 Alpha',
         badgeLocal: '本地优先',
-        badgeCloud: '运行时无云 API',
+        badgeCloud: '无需云 API',
         badgeSingle: '单机单人'
       },
       en: {
-        brandSub: 'Local-first · Fully offline',
+        brandSub: 'Local-first · Offline capable',
         toc: 'On this page',
         theme: 'Dark',
         themeToLight: 'Light',
@@ -1329,7 +1329,7 @@ backend/.venv/bin/ruff check --config backend/pyproject.toml scripts</code></pre
         footerNote: 'Content mirrors README.md; see README.en.md for the English edition.',
         badgeAlpha: 'Developer Alpha',
         badgeLocal: 'Local-first',
-        badgeCloud: 'No cloud API at runtime',
+        badgeCloud: 'No cloud API required',
         badgeSingle: 'Single-user, single-machine'
       }
     };
