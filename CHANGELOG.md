@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Model services
+- Added local provider profiles with user-supplied in-memory keys, a SiliconFlow preset and custom OpenAI-compatible endpoints. Manual model discovery and confirmed fixed-text streaming checks are optional. Workbench chat defaults to Ollama and supports confirmed text requests to user-configured online models, with local SSE history and provider-bound conversations.
+
+- Added local recovery for online conversations, separate in-tab drafts, one-click retry with an independently preserved draft, and optional startup credentials bound to the saved provider ID and address. Credential-only updates preserve the conversation binding.
+- Verified local Ollama chat, embeddings and cited knowledge retrieval with online profiles configured. Added simulated gateway compatibility and request-scope regression coverage. The maintainer passed a basic live SiliconFlow smoke check. Real custom gateway verification is pending.
+- Enabled model switching within an online conversation. Recent completed text turns can be sent after separate, destination-bound consent. Each turn records the model actually used.
+
+- Added optional per-device API key storage using macOS Keychain or Windows Credential Manager with local-machine persistence.
+
 ### Material precheck
 - Added a domain-pack abstraction for material precheck and two built-in packs: activity registration (legacy-compatible default) and invoice. Domain packs define allowed fields, events, scopes, rule kinds, formats and numeric fields; rule sets without `domain` remain compatible.
 - Added the invoice pack with invoice number/date formats, numeric ranges and a deterministic `sum` formula rule (`价税合计 = 金额 + 税额` with tolerance). Fact extraction schemas/prompts and rule evaluation now resolve fields from the frozen rule set's domain; invoice result status adds `计算错误` without blocking confirmation.

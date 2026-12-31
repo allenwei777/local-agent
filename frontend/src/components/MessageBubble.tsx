@@ -85,7 +85,7 @@ export default function MessageBubble({ message, onEdit }: { message: SavedMessa
     {message.thinking && <ThinkingBlock text={message.thinking} live={message.status === "generating"} />}
     {showAnswer && <div className="markdown-body"><ReactMarkdown skipHtml remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,maxExpand:1000}], [rehypeHighlight,{ignoreMissing:true}]]} components={{
       img:({alt})=><span>[图片未联网加载：{alt}]</span>,a:({children})=><span>{children}</span>,
-    }}>{message.content || (message.status === "generating" ? "等待本地模型…" : "")}</ReactMarkdown></div>}
+    }}>{message.content || (message.status === "generating" ? "等待模型回复…" : "")}</ReactMarkdown></div>}
     {message.citations && message.citations.length > 0 && <details className="citation-list">
       <summary>检索来源 · {message.citations.length} 个片段（以回答标号为准）</summary>
       {message.citations.map((c, i) => <div key={c.chunk_id}>
