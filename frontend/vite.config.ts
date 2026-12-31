@@ -6,11 +6,17 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     build: {
-      rollupOptions: { output: { manualChunks: {
-        math: ["katex", "rehype-katex", "remark-math"],
-        highlight: ["rehype-highlight"],
-        react: ["react", "react-dom", "react-router-dom"],
-      } } },
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: "math", test: /[/\\]node_modules[/\\](?:katex|rehype-katex|remark-math)[/\\]/ },
+              { name: "highlight", test: /[/\\]node_modules[/\\]rehype-highlight[/\\]/ },
+              { name: "react", test: /[/\\]node_modules[/\\](?:react|react-dom|react-router-dom)[/\\]/ },
+            ],
+          },
+        },
+      },
     },
     server: {
       host: "127.0.0.1", strictPort: true,
